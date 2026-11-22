@@ -105,7 +105,7 @@ int main(void)
   Hs_Led_Init();
 
   /* 上电自检：模式红灯常亮、地形 1 慢闪、高度 3 颗常亮 */
-  Hs_Led_Set(HS_LED_MODE_R, HS_LED_ON);
+  Hs_Led_Set(HS_LED_MODE_RED, HS_LED_ON);
   Hs_Led_Set(HS_LED_TERRAIN_1, HS_LED_BLINK_1HZ);
   Hs_Led_Set(HS_LED_LEVEL_1, HS_LED_ON);
   Hs_Led_Set(HS_LED_LEVEL_2, HS_LED_ON);
