@@ -38,7 +38,23 @@
 /* ===================== 硬件差异 ===================== */
 #define HS_MATRIX_HAS_DIODES    0U      ///< 1 = 矩阵已焊 1N4148W；0 = 未焊，按"3 键即丢"兜底
 
-/* ===================== 键号（矩阵位） ===================== */
+/* ===================== 键号 = 矩阵位 =====================
+ * 依据硬件 2026-11-22 引脚表：行 R1~R4 = PB12~PB15，列 C1~C4 = PB3~PB6
+ * 键号 = 行*4 + 列，所以键号直接就是扫描出的位序号，不需要映射表。
+ *
+ *   位0  PB12/PB3  MODE        位1  PB12/PB4  OK
+ *   位2  PB12/PB5  快左        位3  PB12/PB6  快右
+ *   位4  PB13/PB3  精左        位5  PB13/PB4  精右
+ *   位6  PB13/PB5  A 伸臂      位7  PB13/PB6  B 夹紧
+ *   位8  PB14/PB3  地形键      位9  PB14/PB4  高度键
+ *   位10 PB14/PB5  载荷键      位11 PB14/PB6  方向回正
+ *   位12 PB15/PB3  放置        位13 PB15/PB4  收回
+ *   位14 PB15/PB5  摇杆按压    位15 PB15/PB6  备用
+ *
+ * 注意：硬件这张表用的是协议字母（C 放置 / D 收回），而板子丝印是
+ *       C 收回 / D 放置。这里按"功能"接：PB15/PB3 = 放置、PB15/PB4 = 收回。
+ *       上板验证：按丝印"C 收回"那个键，看打印的是 12 还是 13，反了就换过来。
+ */
 typedef enum
 {
     KID_MODE = 0,
@@ -47,16 +63,16 @@ typedef enum
     KID_ROT_FAST_RIGHT,
     KID_ROT_SLOW_LEFT,
     KID_ROT_SLOW_RIGHT,
-    KID_ARM_READY,          ///< 丝印 "A 伸臂"  → btn_low.bit0
-    KID_ARM_PICK,           ///< 丝印 "B 夹紧"  → btn_low.bit1
-    KID_ARM_HOME,           ///< 丝印 "C 收回"  → btn_low.bit2
-    KID_ARM_PLACE,          ///< 丝印 "D 放置"  → btn_low.bit3
-    KID_LOAD,               ///< 载荷键
-    KID_LEVEL,              ///< 高度键
-    KID_TERRAIN,            ///< 地形键
-    KID_FINE,               ///< 方向回正（原精细/修正）
-    KID_JOY_BTN,            ///< 摇杆按压（矩阵 R4C3）
-    KID_SPARE,              ///< 备用
+    KID_ARM_READY,          ///< A 伸臂
+    KID_ARM_PICK,           ///< B 夹紧
+    KID_TERRAIN,
+    KID_LEVEL,
+    KID_LOAD,
+    KID_FINE,               ///< 方向回正
+    KID_ARM_PLACE,          ///< 放置（丝印为 D）
+    KID_ARM_HOME,           ///< 收回（丝印为 C）
+    KID_JOY_BTN,            ///< 摇杆按压
+    KID_SPARE,
     KID_NUM
 } KeyId_e;
 
