@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
 
+# 工具链必须在 project() 之前加载。
+# CLion 不会替我们传 CMAKE_TOOLCHAIN_FILE，所以这里自己 include，命令行和 IDE 都能用。
+if(NOT CMAKE_TOOLCHAIN_FILE)
+    include("${CMAKE_CURRENT_LIST_DIR}/cmake/gcc-arm-none-eabi.cmake")
+endif()
+
 #
 # This file is generated only once,
 # and is not re-generated if converter is called multiple times.
