@@ -1,0 +1,32 @@
+/**
+ * @file    key.h
+ * @brief   4x4 按键矩阵：扫描、消抖、事件队列。
+ * @owner   电控B
+ */
+
+#ifndef HS_KEY_H
+#define HS_KEY_H
+
+#include <stdint.h>
+
+/** 初始化行线（开漏输出，空闲释放） */
+void Hs_Key_Init(void);
+
+/** 1 ms 调一次：扫描 + 消抖 + 产生按键事件 */
+void Hs_Key_Scan1ms(void);
+
+/**
+ * @brief 取一个按键事件
+ * @param kid  键号
+ * @param down 1 = 按下，0 = 松开
+ * @return 1 = 取到，0 = 队列空
+ */
+uint8_t Hs_Key_PopEvent(uint8_t *kid, uint8_t *down);
+
+/** 查询某个键当前是否按下 */
+uint8_t Hs_Key_IsDown(uint8_t kid);
+
+/** 最近一次扫描的原始位图（调试用） */
+uint16_t Hs_Key_RawBits(void);
+
+#endif /* HS_KEY_H */
