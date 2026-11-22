@@ -21,7 +21,9 @@
  *  R1 PB12  MODE      OK        快左       快右
  *  R2 PB13  精左      精右      A 伸臂     B 夹紧
  *  R3 PB14  地形键    高度键    载荷键     方向回正
- *  R4 PB15  放置      收回      摇杆按压   （空）
+ *  R4 PB15  放置      收回      （空）     （空）
+ *
+ * 摇杆按压不在矩阵里：PA15 独立输入（见下方 HS_JOYBTN_*）。
  *
  * PB3/PB4 由 JTAG 复用，靠 CubeMX 里 SYS→Debug=Serial Wire 释放。
  */
@@ -45,7 +47,7 @@
 #define HS_LED_PORTS        { GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, GPIOC, GPIOC, \
                               GPIOA, GPIOA, GPIOA, GPIOB, GPIOA, GPIOC }
 #define HS_LED_PINS         { GPIO_PIN_0,  GPIO_PIN_1,  GPIO_PIN_7,  GPIO_PIN_8,  GPIO_PIN_9,  GPIO_PIN_14, GPIO_PIN_15, \
-                              GPIO_PIN_4,  GPIO_PIN_5,  GPIO_PIN_6,  GPIO_PIN_11, GPIO_PIN_7,  GPIO_PIN_13 }
+                              GPIO_PIN_6,  GPIO_PIN_5,  GPIO_PIN_4,  GPIO_PIN_11, GPIO_PIN_7,  GPIO_PIN_13 }
 
 /* LED 索引（顺序必须和上面的 PORTS/PINS 数组一致） */
 typedef enum
@@ -57,10 +59,10 @@ typedef enum
     HS_LED_TERRAIN_2,        /* 地形灯 2（绿） */
     HS_LED_TERRAIN_3,        /* 地形灯 3（绿） */
     HS_LED_TERRAIN_4,        /* 地形灯 4（焊盘，未焊） */
-    HS_LED_LEVEL_1,          /* 高度灯 1（绿） */
-    HS_LED_LEVEL_2,          /* 高度灯 2（绿） */
-    HS_LED_LEVEL_3,          /* 高度灯 3（绿） */
-    HS_LED_LEVEL_4,          /* 高度灯 4（焊盘，未焊） */
+    HS_LED_LEVEL_1,          /* 高度灯 1（绿，PA6） */
+    HS_LED_LEVEL_2,          /* 高度灯 2（绿，PA5） */
+    HS_LED_LEVEL_3,          /* 高度灯 3（绿，PA4） */
+    HS_LED_LEVEL_4,          /* 预留 2 / 高度 4 焊盘（PB11） */
     HS_LED_LOAD,             /* 载荷灯（红） */
     HS_LED_FEEDBACK,         /* 反馈灯（红） */
     HS_LED_NUM
@@ -79,5 +81,10 @@ typedef enum
  * 方向约定见协议 V1.3 §8 待确认项。 */
 #define HS_JOY_VX_CH        ADC_CHANNEL_0   /* PA0：前后 vx */
 #define HS_JOY_VY_CH        ADC_CHANNEL_1   /* PA1：左右 vy */
+
+/* 摇杆按压：不在矩阵里，PA15 独立输入，上拉，低 = 按下。
+ * PA15 默认是 JTDI，靠 SYS→Debug=Serial Wire 释放。 */
+#define HS_JOYBTN_PORT      GPIOA
+#define HS_JOYBTN_PIN       GPIO_PIN_15
 
 #endif /* HS_BOARD_H */
