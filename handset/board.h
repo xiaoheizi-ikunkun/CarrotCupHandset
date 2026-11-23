@@ -15,20 +15,19 @@
 /* 面板布局见 docs/手柄PCB_面板布局.jpg；C/D 语义见协议 V1.5 */
 
 /* ===================== 按键矩阵 4x4 =====================
- * 行序照原理图（V1.6 §6.1）：R1=PB12, R2=PB13, R3=PB15, R4=PB14
- * —— 不是按引脚号升序！行数组必须按这个顺序写。
- * 列 C1~C4 = PB3~PB6，键号 = 行*4 + 列。
+ * 依据《遥控器引脚总表 v1.2》（2026-11-23 原理图）。
+ * 行 R1~R4 = PB12~PB15，列 C1~C4 = PB3~PB6，键号 = 行*4 + 列。
  *
  *          C1 PB3    C2 PB4    C3 PB5     C4 PB6
  *  R1 PB12  MODE      OK        快左       快右
  *  R2 PB13  精左      精右      A 伸臂     B 夹紧
- *  R3 PB15  D 放置    C 收回    （未用）   （未用）
- *  R4 PB14  地形键    高度键    载荷键     方向回正
+ *  R3 PB14  地形键    高度键    载荷键     精细修正
+ *  R4 PB15  D 放置    C 收回    （空）     （空）
  *
- * PB3/PB4 由 JTAG 复用，靠 CubeMX 里 SYS→Debug=Serial Wire 释放。
+ * 无二极管、无外部上拉。PB3/PB4 由 JTAG 复用，靠 SYS→Debug=Serial Wire 释放。
  */
 #define HS_ROW_PORT         GPIOB
-#define HS_ROW_PINS         { GPIO_PIN_12, GPIO_PIN_13, GPIO_PIN_15, GPIO_PIN_14 }
+#define HS_ROW_PINS         { GPIO_PIN_12, GPIO_PIN_13, GPIO_PIN_14, GPIO_PIN_15 }
 #define HS_COL_PORT         GPIOB
 #define HS_COL_PINS         { GPIO_PIN_3, GPIO_PIN_4, GPIO_PIN_5, GPIO_PIN_6 }
 
@@ -38,30 +37,29 @@
 #define HS_MATRIX_ROWS      4U
 #define HS_MATRIX_COLS      4U
 
-/* ===================== LED（13 颗，高有效） =====================
- * 模式 R/G/B：PB0/PB1/PB7
- * 地形 1/2 ：PB8/PB9（两颗编码 3 档：01=平路, 10=颠簸, 11=隧道）
- * 高度 1/2/3：PA6/PA5/PA4（按图上方红字，档 1 在最左）
- * 载荷：PA7    反馈：PC13
- * 预留 1/2/3：PC15/PB11/PC14（上电自检各亮 200 ms 后灭）
+/* ===================== LED（13 颗，高电平点亮） =====================
+ * GPIO → LED 阳极 → 1k → GND
  *
- * PC13/PC14/PC15 属 VBAT 域，驱动弱（≤3 mA），板上串 1 k，亮度会偏低。
+ * 模式：PB0 红(初始/待命) / PB1 绿(比赛) / PB7 蓝(调试)
+ * 地形：PB8 平地 / PB9 颠簸
+ * 高度：PA6 档1 / PA5 档2 / PA4 档3 / PB11 档4 / PC15 档5
+ * 载荷：PA7    反馈：PC13    预留：PC14
  */
 typedef enum
 {
-    HS_LED_MODE_RED = 0,     /* PB0  */
-    HS_LED_MODE_GREEN,       /* PB1  */
-    HS_LED_MODE_BLUE,        /* PB7  */
-    HS_LED_TERRAIN_1,        /* PB8  */
-    HS_LED_TERRAIN_2,        /* PB9  */
-    HS_LED_LEVEL_1,          /* PA6  */
-    HS_LED_LEVEL_2,          /* PA5  */
-    HS_LED_LEVEL_3,          /* PA4  */
-    HS_LED_LOAD,             /* PA7  */
-    HS_LED_FEEDBACK,         /* PC13 */
-    HS_LED_RESERVED_1,       /* PC15 */
-    HS_LED_RESERVED_2,       /* PB11 */
-    HS_LED_RESERVED_3,       /* PC14 */
+    HS_LED_MODE_STANDBY = 0, /* PB0  红：初始/待命 */
+    HS_LED_MODE_RACE,        /* PB1  绿：比赛 */
+    HS_LED_MODE_DEBUG,       /* PB7  蓝：调试 */
+    HS_LED_TERRAIN_FLAT,     /* PB8  平地 */
+    HS_LED_TERRAIN_BUMP,     /* PB9  颠簸 */
+    HS_LED_LEVEL_1,          /* PA6  高度档 1 */
+    HS_LED_LEVEL_2,          /* PA5  高度档 2 */
+    HS_LED_LEVEL_3,          /* PA4  高度档 3 */
+    HS_LED_LEVEL_4,          /* PB11 高度档 4 */
+    HS_LED_LEVEL_5,          /* PC15 高度档 5 */
+    HS_LED_LOAD,             /* PA7  载荷 */
+    HS_LED_FEEDBACK,         /* PC13 反馈 */
+    HS_LED_RESERVED,         /* PC14 预留 */
     HS_LED_NUM
 } HsLedId_t;
 
@@ -78,11 +76,11 @@ typedef enum
 #endif
 
 #define HS_LED_PORTS        { GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, \
-                              GPIOA, GPIOA, GPIOA, GPIOA, GPIOC, \
-                              GPIOC, GPIOB, GPIOC }
+                              GPIOA, GPIOA, GPIOA, GPIOB, GPIOC, \
+                              GPIOA, GPIOC, GPIOC }
 #define HS_LED_PINS         { GPIO_PIN_0,  GPIO_PIN_1,  GPIO_PIN_7,  GPIO_PIN_8,  GPIO_PIN_9, \
-                              GPIO_PIN_6,  GPIO_PIN_5,  GPIO_PIN_4,  GPIO_PIN_7,  GPIO_PIN_13, \
-                              GPIO_PIN_15, GPIO_PIN_11, GPIO_PIN_14 }
+                              GPIO_PIN_6,  GPIO_PIN_5,  GPIO_PIN_4,  GPIO_PIN_11, GPIO_PIN_15, \
+                              GPIO_PIN_7,  GPIO_PIN_13, GPIO_PIN_14 }
 
 /* ===================== 其他 ===================== */
 
