@@ -43,7 +43,7 @@ static const uint8_t s_crc8_tab[256] =
     0xE6, 0xE1, 0xE8, 0xEF, 0xFA, 0xFD, 0xF4, 0xF3,
 };
 
-uint8_t Hs_Crc8(const uint8_t *data, uint8_t len)
+uint8_t Hs_Crc8_Calc(const uint8_t *data, uint8_t len)
 {
     uint8_t crc = 0x00U;
 
@@ -75,7 +75,7 @@ uint8_t Hs_BuildFrame(const HsFrame_t *frame, uint8_t *out)
     out[12] = frame->load;
     out[13] = frame->seq;
 
-    out[14] = Hs_Crc8(&out[HS_CRC_START], (uint8_t)(HS_CRC_END - HS_CRC_START + 1U));
+    out[14] = Hs_Crc8_Calc(&out[HS_CRC_START], (uint8_t)(HS_CRC_END - HS_CRC_START + 1U));
 
     return HS_FRAME_LEN;
 }

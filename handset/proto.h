@@ -31,7 +31,7 @@ typedef struct
  * @return CRC
  * @note  "123456789" → 0xF4
  */
-uint8_t Hs_Crc8(const uint8_t *data, uint8_t len);
+uint8_t Hs_Crc8_Calc(const uint8_t *data, uint8_t len);
 
 /**
  * @brief 组一帧
