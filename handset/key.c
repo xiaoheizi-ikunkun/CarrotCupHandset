@@ -1,27 +1,28 @@
 /**
  * @file    key.c
- * @brief   4x4 按键矩阵实现。
+ * @brief   4x4 按键矩阵 + 独立键（摇杆按压）扫描、消抖、事件队列。
  * @owner   电控B
  *
- * 行线开漏输出：拉低选中，置高=释放(高阻)，避免多键按下时两条行线互怼。
+ * 行线开漏输出：拉低选中，置高 = 释放（高阻），避免多键按下时两条行线互怼。
  * 列线内部上拉：读到 0 = 按下。
+ * 无二极管，三键成 L 会出鬼键：一轮里 ≥3 个闭合就整轮丢弃，沿用上一轮。
  */
 
 #include "key.h"
 #include "board.h"
 #include "cfg.h"
 
-/** 行/列引脚表 */
+/** 行/列引脚表（行序照原理图：R1=PB12, R2=PB13, R3=PB15, R4=PB14） */
 static const uint16_t s_rows[HS_MATRIX_ROWS] = HS_ROW_PINS;
 static const uint16_t s_cols[HS_MATRIX_COLS] = HS_COL_PINS;
 
-/** 每个键的消抖移位历史（低 10 位有效） */
-static uint16_t s_hist[KID_NUM];
+/** 每个键的消抖移位历史（低 HS_KEY_DEBOUNCE_MS 位有效） */
+static uint16_t s_hist[KID_TOTAL];
 
 /** 消抖后的稳定状态 */
-static uint8_t s_down[KID_NUM];
+static uint8_t s_down[KID_TOTAL];
 
-/** 上一次扫描结果（鬼键兜底用） */
+/** 上一次矩阵扫描结果（鬼键兜底用） */
 static uint16_t s_last_bits;
 
 /* 事件队列 */
@@ -35,7 +36,7 @@ static uint8_t s_q_tail;
  * @brief 入队一个事件
  * @param kid  键号
  * @param down 1 = 按下
- * @note  队列满时丢弃新事件，不覆盖旧事件
+ * @note  队列满时丢新事件，不覆盖旧事件
  */
 static void Hs_Key_Push(uint8_t kid, uint8_t down)
 {
@@ -52,10 +53,10 @@ static void Hs_Key_Push(uint8_t kid, uint8_t down)
 }
 
 /**
- * @brief 扫描一遍矩阵
+ * @brief 扫一遍矩阵
  * @return 16 位按键位图（bit = 行*4 + 列）
  */
-static uint16_t Hs_Key_ScanOnce(void)
+static uint16_t Hs_Key_ScanMatrix(void)
 {
     uint16_t bits = 0U;
     uint16_t idr;
@@ -85,19 +86,11 @@ static uint16_t Hs_Key_ScanOnce(void)
         HAL_GPIO_WritePin(HS_ROW_PORT, s_rows[r], GPIO_PIN_SET);
     }
 
-    /* 摇杆按压不在矩阵里：PA15 上拉输入，低 = 按下 */
-    if (HAL_GPIO_ReadPin(HS_JOYBTN_PORT, HS_JOYBTN_PIN) == GPIO_PIN_RESET)
-    {
-        bits |= (uint16_t)(1U << KID_JOY_BTN);
-    }
-
     return bits;
 }
 
 /**
  * @brief 数位图里有几个 1
- * @param bits 位图
- * @return 个数
  */
 static uint8_t Hs_Key_PopCount(uint16_t bits)
 {
@@ -126,7 +119,7 @@ void Hs_Key_Init(void)
 
     HAL_GPIO_WritePin(HS_ROW_PORT, HS_ROW_MASK, GPIO_PIN_SET);
 
-    for (k = 0U; k < (uint8_t)KID_NUM; k++)
+    for (k = 0U; k < (uint8_t)KID_TOTAL; k++)
     {
         s_hist[k] = 0U;
         s_down[k] = 0U;
@@ -139,11 +132,12 @@ void Hs_Key_Init(void)
 
 void Hs_Key_Scan1ms(void)
 {
-    uint16_t bits = Hs_Key_ScanOnce();
+    uint16_t bits = Hs_Key_ScanMatrix();
+    uint32_t state;
     uint16_t window;
     uint8_t k;
 
-    /* 无二极管时，3 键以上同时按下会产生鬼键：沿用上次结果 */
+    /* 无二极管：3 键以上同时闭合会产生鬼键，整轮丢弃 */
     if ((Hs_Key_PopCount(bits) >= 3U) && (HS_MATRIX_HAS_DIODES == 0))
     {
         bits = s_last_bits;
@@ -151,9 +145,17 @@ void Hs_Key_Scan1ms(void)
 
     s_last_bits = bits;
 
-    for (k = 0U; k < (uint8_t)KID_NUM; k++)
+    /* 矩阵 16 位 + 摇杆按压（PA15，低有效） */
+    state = (uint32_t)bits;
+
+    if (HAL_GPIO_ReadPin(HS_JOYBTN_PORT, HS_JOYBTN_PIN) == GPIO_PIN_RESET)
     {
-        s_hist[k] = (uint16_t)((s_hist[k] << 1) | ((bits >> k) & 1U));
+        state |= (1UL << KID_JOYBTN);
+    }
+
+    for (k = 0U; k < (uint8_t)KID_TOTAL; k++)
+    {
+        s_hist[k] = (uint16_t)((s_hist[k] << 1) | (uint16_t)((state >> k) & 1U));
         window = (uint16_t)(s_hist[k] & 0x03FFU);
 
         if ((window == 0x03FFU) && (s_down[k] == 0U))
@@ -185,7 +187,7 @@ uint8_t Hs_Key_PopEvent(uint8_t *kid, uint8_t *down)
 
 uint8_t Hs_Key_IsDown(uint8_t kid)
 {
-    if (kid >= (uint8_t)KID_NUM)
+    if (kid >= (uint8_t)KID_TOTAL)
     {
         return 0U;
     }

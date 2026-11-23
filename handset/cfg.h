@@ -16,7 +16,7 @@
 #define HS_FRAME_LEN            15U     ///< 整帧长度
 #define HS_HEAD0                0xAAU
 #define HS_HEAD1                0x55U
-#define HS_VER                  0x02U   ///< V1.3 起
+#define HS_VER                  0x03U   ///< V1.6 起（0x02 = 旧手柄）
 #define HS_TYPE                 0x20U   ///< 遥控帧类型
 #define HS_DATA_LEN             9U      ///< 数据段长度
 #define HS_CRC_START             2U      ///< CRC 覆盖起点（VER）
@@ -39,22 +39,19 @@
 #define HS_MATRIX_HAS_DIODES    0U      ///< 1 = 矩阵已焊 1N4148W；0 = 未焊，按"3 键即丢"兜底
 
 /* ===================== 键号 = 矩阵位 =====================
- * 依据硬件 2026-11-22 引脚表：行 R1~R4 = PB12~PB15，列 C1~C4 = PB3~PB6
- * 键号 = 行*4 + 列，所以键号直接就是扫描出的位序号，不需要映射表。
+ * 依据协议 V1.6 §6.1。行序照图：R1=PB12, R2=PB13, R3=PB15, R4=PB14。
+ * 键号 = 行*4 + 列，与扫描出的位序号一致。
  *
- *   位0  PB12/PB3  MODE        位1  PB12/PB4  OK
- *   位2  PB12/PB5  快左        位3  PB12/PB6  快右
- *   位4  PB13/PB3  精左        位5  PB13/PB4  精右
- *   位6  PB13/PB5  A 伸臂      位7  PB13/PB6  B 夹紧
- *   位8  PB14/PB3  地形键      位9  PB14/PB4  高度键
- *   位10 PB14/PB5  载荷键      位11 PB14/PB6  方向回正
- *   位12 PB15/PB3  放置        位13 PB15/PB4  收回
- *   位14 空（摇杆按压改成 PA15 独立输入，见 board.h）
- *   位15 空
+ *   位0  R1C1 MODE        位1  R1C2 OK
+ *   位2  R1C3 快左        位3  R1C4 快右
+ *   位4  R2C1 精左        位5  R2C2 精右
+ *   位6  R2C3 A 伸臂      位7  R2C4 B 夹紧
+ *   位8  R3C1 D 放置      位9  R3C2 C 收回
+ *   位10 R3C3 未用        位11 R3C4 未用
+ *   位12 R4C1 地形键      位13 R4C2 高度键
+ *   位14 R4C3 载荷键      位15 R4C4 方向回正
  *
- * 注意：硬件这张表用的是协议字母（C 放置 / D 收回），而板子丝印是
- *       C 收回 / D 放置。这里按"功能"接：PB15/PB3 = 放置、PB15/PB4 = 收回。
- *       上板验证：按丝印"C 收回"那个键，看打印的是 12 还是 13，反了就换过来。
+ * 摇杆按压不在矩阵里（PA15 独立输入），用 KID_JOYBTN 单独上报。
  */
 typedef enum
 {
@@ -66,15 +63,17 @@ typedef enum
     KID_ROT_SLOW_RIGHT,
     KID_ARM_READY,          ///< A 伸臂
     KID_ARM_PICK,           ///< B 夹紧
+    KID_ARM_PLACE,          ///< D 放置（bit3）
+    KID_ARM_HOME,           ///< C 收回（bit2）
+    KID_UNUSED_10,
+    KID_UNUSED_11,
     KID_TERRAIN,
     KID_LEVEL,
     KID_LOAD,
-    KID_FINE,               ///< 方向回正
-    KID_ARM_PLACE,          ///< 放置（丝印为 D）
-    KID_ARM_HOME,           ///< 收回（丝印为 C）
-    KID_JOY_BTN,            ///< 摇杆按压
-    KID_SPARE,
-    KID_NUM
+    KID_FINE,               ///< 方向回正（btn_high.bit0）
+    KID_NUM,
+    KID_JOYBTN = KID_NUM,   ///< 摇杆按压（PA15，矩阵外）
+    KID_TOTAL
 } KeyId_e;
 
 /* ===================== 候选来源 ===================== */
