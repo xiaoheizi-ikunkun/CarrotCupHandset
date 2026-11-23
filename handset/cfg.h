@@ -28,8 +28,8 @@
 
 /* ===================== 模式取值（与主控一致） ===================== */
 #define HS_MODE_NUM             5U      ///< 0 INIT / 1 自动 / 2 手动 / 3 臂调试 / 4 底盘调试
-#define HS_TERRAIN_NUM          3U      ///< 平路 / 颠簸 / 隧道
-#define HS_LEVEL_NUM            3U      ///< 高度 1~3
+#define HS_TERRAIN_NUM          2U      ///< 平路 / 颠簸（隧道=平地，2026-11-23 取消）
+#define HS_LEVEL_NUM            5U      ///< 高度 1~5
 
 /* ===================== 时间参数 ===================== */
 #define HS_OK_LONG_MS           300U    ///< OK 长按提交

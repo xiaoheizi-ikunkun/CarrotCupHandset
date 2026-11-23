@@ -22,13 +22,8 @@ static uint16_t s_tick[HS_LED_NUM];
  */
 static void Hs_Led_Write(uint8_t idx, uint8_t on)
 {
-#if (HS_LED_ACTIVE_LOW != 0)
     HAL_GPIO_WritePin(s_ports[idx], s_pins[idx],
-                      (on != 0U) ? GPIO_PIN_RESET : GPIO_PIN_SET);
-#else
-    HAL_GPIO_WritePin(s_ports[idx], s_pins[idx],
-                      (on != 0U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
-#endif
+                      (on == 0U) ? HS_LED_OFF_LEVEL : HS_LED_ON_LEVEL);
 }
 
 void Hs_Led_Init(void)
@@ -43,7 +38,7 @@ void Hs_Led_Init(void)
     }
 }
 
-void Hs_Led_Set(uint8_t idx, HsLedMode_t mode)
+void Hs_Led_SetMode(uint8_t idx, HsLedMode_t mode)
 {
     if (idx >= (uint8_t)HS_LED_NUM)
     {
@@ -54,17 +49,7 @@ void Hs_Led_Set(uint8_t idx, HsLedMode_t mode)
     s_tick[idx] = 0U;
 }
 
-HsLedMode_t Hs_Led_Get(uint8_t idx)
-{
-    if (idx >= (uint8_t)HS_LED_NUM)
-    {
-        return HS_LED_OFF;
-    }
-
-    return s_mode[idx];
-}
-
-void Hs_Led_Tick1ms(void)
+void Hs_Led_Tick1ms_Update(void)
 {
     uint8_t i;
     uint8_t on;

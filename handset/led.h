@@ -27,12 +27,9 @@ void Hs_Led_Init(void);
  * @param idx  LED 索引（HS_LED_xxx）
  * @param mode 模式
  */
-void Hs_Led_Set(uint8_t idx, HsLedMode_t mode);
-
-/** 取某个 LED 当前模式 */
-HsLedMode_t Hs_Led_Get(uint8_t idx);
+void Hs_Led_SetMode(uint8_t idx, HsLedMode_t mode);
 
 /** 1 ms 调一次，推进闪烁 */
-void Hs_Led_Tick1ms(void);
+void Hs_Led_Tick1ms_Update(void);
 
 #endif /* HS_LED_H */

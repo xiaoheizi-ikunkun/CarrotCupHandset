@@ -68,6 +68,15 @@ typedef enum
 /** 1 = 低电平点亮（本板为高有效，保持 0） */
 #define HS_LED_ACTIVE_LOW   0
 
+/* 亮/灭对应的电平，把极性收在这一处，led.c 里不再出现 #if */
+#if (HS_LED_ACTIVE_LOW != 0)
+#define HS_LED_ON_LEVEL     GPIO_PIN_RESET
+#define HS_LED_OFF_LEVEL    GPIO_PIN_SET
+#else
+#define HS_LED_ON_LEVEL     GPIO_PIN_SET
+#define HS_LED_OFF_LEVEL    GPIO_PIN_RESET
+#endif
+
 #define HS_LED_PORTS        { GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, \
                               GPIOA, GPIOA, GPIOA, GPIOA, GPIOC, \
                               GPIOC, GPIOB, GPIOC }
