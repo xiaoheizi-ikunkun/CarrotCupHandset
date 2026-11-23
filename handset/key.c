@@ -194,8 +194,3 @@ uint8_t Hs_Key_IsDown(uint8_t kid)
 
     return s_down[kid];
 }
-
-uint16_t Hs_Key_RawBits(void)
-{
-    return s_last_bits;
-}

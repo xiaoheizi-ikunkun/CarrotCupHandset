@@ -23,10 +23,7 @@ void Hs_Key_Scan1ms(void);
  */
 uint8_t Hs_Key_PopEvent(uint8_t *kid, uint8_t *down);
 
-/** 查询某个键当前是否按下 */
+/** 查询某个键当前是否按下（旋转键"按住持续"用这个，事件队列只有边沿） */
 uint8_t Hs_Key_IsDown(uint8_t kid);
-
-/** 最近一次扫描的原始位图（调试用） */
-uint16_t Hs_Key_RawBits(void);
 
 #endif /* HS_KEY_H */
