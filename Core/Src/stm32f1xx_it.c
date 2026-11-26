@@ -193,7 +193,7 @@ void SysTick_Handler(void)
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */
-  Hs_Tick1ms();
+  Handset_Tick1ms();
 
   /* USER CODE END SysTick_IRQn 1 */
 }

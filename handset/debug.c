@@ -1,5 +1,5 @@
 /**
- * @file    dbg.c
+ * @file    debug.c
  * @brief   printf 重定向到 USART2（PA2/PA3，115200）。
  * @owner   电控B
  *

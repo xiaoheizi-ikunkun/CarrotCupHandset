@@ -4,32 +4,32 @@
  * @owner   电控B
  */
 
-#ifndef HS_LED_H
-#define HS_LED_H
+#ifndef HANDSET_LED_H
+#define HANDSET_LED_H
 
 #include <stdint.h>
 
 /** 单个 LED 的显示模式 */
 typedef enum
 {
-    HS_LED_OFF = 0,     /**< 常灭 */
-    HS_LED_ON,          /**< 常亮 */
-    HS_LED_BLINK_8HZ,   /**< 8 Hz 快闪（候选待确认） */
-    HS_LED_BLINK_1HZ,   /**< 1 Hz 慢闪 */
-    HS_LED_FLASH3       /**< 快闪 3 次后回到 OFF（按键被拒） */
-} HsLedMode_t;
+    HANDSET_LED_OFF = 0,     /**< 常灭 */
+    HANDSET_LED_ON,          /**< 常亮 */
+    HANDSET_LED_BLINK_8HZ,   /**< 8 Hz 快闪（候选待确认） */
+    HANDSET_LED_BLINK_1HZ,   /**< 1 Hz 慢闪 */
+    HANDSET_LED_FLASH3       /**< 快闪 3 次后回到 OFF（按键被拒） */
+} HandsetLedMode_t;
 
 /** 初始化 13 路 GPIO */
-void Hs_Led_Init(void);
+void Handset_Led_Init(void);
 
 /**
  * @brief 设置某个 LED 的模式
- * @param idx  LED 索引（HS_LED_xxx）
+ * @param idx  LED 索引（HANDSET_LED_xxx）
  * @param mode 模式
  */
-void Hs_Led_SetMode(uint8_t idx, HsLedMode_t mode);
+void Handset_Led_SetMode(uint8_t idx, HandsetLedMode_t mode);
 
 /** 1 ms 调一次，推进闪烁 */
-void Hs_Led_Tick1ms_Update(void);
+void Handset_Led_Tick1ms_Update(void);
 
-#endif /* HS_LED_H */
+#endif /* HANDSET_LED_H */

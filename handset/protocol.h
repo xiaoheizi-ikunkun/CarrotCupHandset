@@ -1,14 +1,14 @@
 /**
- * @file    proto.h
+ * @file    protocol.h
  * @brief   遥控帧组帧与 CRC8（纯逻辑，不依赖 HAL）。
  * @owner   电控B
  */
 
-#ifndef HS_PROTO_H
-#define HS_PROTO_H
+#ifndef HANDSET_PROTO_H
+#define HANDSET_PROTO_H
 
 #include <stdint.h>
-#include "cfg.h"
+#include "config.h"
 
 /** 一帧的应用层数据 */
 typedef struct
@@ -31,14 +31,14 @@ typedef struct
  * @return CRC
  * @note  "123456789" → 0xF4
  */
-uint8_t Hs_Crc8_Calc(const uint8_t *data, uint8_t len);
+uint8_t Handset_Crc8_Calc(const uint8_t *data, uint8_t len);
 
 /**
  * @brief 组一帧
  * @param frame 数据
- * @param out   输出缓冲，至少 HS_FRAME_LEN 字节
- * @return 写入字节数（恒为 HS_FRAME_LEN）
+ * @param out   输出缓冲，至少 HANDSET_FRAME_LEN 字节
+ * @return 写入字节数（恒为 HANDSET_FRAME_LEN）
  */
-uint8_t Hs_BuildFrame(const HsFrame_t *frame, uint8_t *out);
+uint8_t Handset_BuildFrame(const HsFrame_t *frame, uint8_t *out);
 
-#endif /* HS_PROTO_H */
+#endif /* HANDSET_PROTO_H */

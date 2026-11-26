@@ -101,15 +101,15 @@ int main(void)
   MX_USART2_UART_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  Hs_Key_Init();
-  Hs_Led_Init();
+  Handset_Key_Init();
+  Handset_Led_Init();
 
   /* 上电自检：待命红灯常亮、平路灯慢闪、高度 3 颗常亮 */
-  Hs_Led_SetMode(HS_LED_MODE_STANDBY, HS_LED_ON);
-  Hs_Led_SetMode(HS_LED_TERRAIN_FLAT, HS_LED_BLINK_1HZ);
-  Hs_Led_SetMode(HS_LED_LEVEL_1, HS_LED_ON);
-  Hs_Led_SetMode(HS_LED_LEVEL_2, HS_LED_ON);
-  Hs_Led_SetMode(HS_LED_LEVEL_3, HS_LED_ON);
+  Handset_Led_SetMode(HANDSET_LED_MODE_STANDBY, HANDSET_LED_ON);
+  Handset_Led_SetMode(HANDSET_LED_TERRAIN_FLAT, HANDSET_LED_BLINK_1HZ);
+  Handset_Led_SetMode(HANDSET_LED_LEVEL_1, HANDSET_LED_ON);
+  Handset_Led_SetMode(HANDSET_LED_LEVEL_2, HANDSET_LED_ON);
+  Handset_Led_SetMode(HANDSET_LED_LEVEL_3, HANDSET_LED_ON);
 
   printf("\r\nhandset boot\r\n");
 
@@ -124,7 +124,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint32_t now = Hs_GetTickMs();
+    uint32_t now = Handset_GetTickMs();
     uint8_t kid;
     uint8_t down;
 
@@ -136,20 +136,20 @@ int main(void)
 
       while (n > 0U)
       {
-        Hs_Key_Scan1ms();
-        Hs_Led_Tick1ms_Update();
+        Handset_Key_Scan1ms();
+        Handset_Led_Tick1ms_Update();
         n--;
       }
     }
 
     /* 按键事件：打印 + 反馈灯闪 3 下 */
-    while (Hs_Key_PopEvent(&kid, &down) != 0U)
+    while (Handset_Key_PopEvent(&kid, &down) != 0U)
     {
       printf("key %2u %s\r\n", (unsigned)kid, (down != 0U) ? "DOWN" : "up");
 
       if (down != 0U)
       {
-        Hs_Led_SetMode(HS_LED_FEEDBACK, HS_LED_FLASH3);
+        Handset_Led_SetMode(HANDSET_LED_FEEDBACK, HANDSET_LED_FLASH3);
       }
     }
   }

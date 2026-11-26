@@ -4,15 +4,15 @@
  * @owner   电控B
  */
 
-#ifndef HS_TICK_H
-#define HS_TICK_H
+#ifndef HANDSET_TICK_H
+#define HANDSET_TICK_H
 
 #include <stdint.h>
 
 /** 由 SysTick 中断调用，每 1 ms 一次 */
-void Hs_Tick1ms(void);
+void Handset_Tick1ms(void);
 
 /** 取毫秒计数（回绕安全：用差值比较） */
-uint32_t Hs_GetTickMs(void);
+uint32_t Handset_GetTickMs(void);
 
-#endif /* HS_TICK_H */
+#endif /* HANDSET_TICK_H */

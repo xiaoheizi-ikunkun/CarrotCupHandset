@@ -7,14 +7,14 @@
 #include "tick.h"
 
 /** 毫秒计数，只在 SysTick 里自增 */
-static volatile uint32_t s_ms;
+static volatile uint32_t s_millisecond_count;
 
-void Hs_Tick1ms(void)
+void Handset_Tick1ms(void)
 {
-    s_ms++;
+    s_millisecond_count++;
 }
 
-uint32_t Hs_GetTickMs(void)
+uint32_t Handset_GetTickMs(void)
 {
-    return s_ms;
+    return s_millisecond_count;
 }

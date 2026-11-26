@@ -1,10 +1,10 @@
 /**
- * @file    proto.c
+ * @file    protocol.c
  * @brief   遥控帧组帧与 CRC8 实现。
  * @owner   电控B
  */
 
-#include "proto.h"
+#include "protocol.h"
 
 /** CRC-8/ATM 查表（poly 0x07） */
 static const uint8_t s_crc8_tab[256] =
@@ -43,7 +43,7 @@ static const uint8_t s_crc8_tab[256] =
     0xE6, 0xE1, 0xE8, 0xEF, 0xFA, 0xFD, 0xF4, 0xF3,
 };
 
-uint8_t Hs_Crc8_Calc(const uint8_t *data, uint8_t len)
+uint8_t Handset_Crc8_Calc(const uint8_t *data, uint8_t len)
 {
     uint8_t crc = 0x00U;
 
@@ -57,13 +57,13 @@ uint8_t Hs_Crc8_Calc(const uint8_t *data, uint8_t len)
     return crc;
 }
 
-uint8_t Hs_BuildFrame(const HsFrame_t *frame, uint8_t *out)
+uint8_t Handset_BuildFrame(const HsFrame_t *frame, uint8_t *out)
 {
-    out[0] = HS_HEAD0;
-    out[1] = HS_HEAD1;
-    out[2] = HS_VER;
-    out[3] = HS_TYPE;
-    out[4] = HS_DATA_LEN;
+    out[0] = HANDSET_HEAD0;
+    out[1] = HANDSET_HEAD1;
+    out[2] = HANDSET_VER;
+    out[3] = HANDSET_TYPE;
+    out[4] = HANDSET_DATA_LEN;
 
     out[5] = (uint8_t)frame->vx;
     out[6] = (uint8_t)frame->vy;
@@ -75,7 +75,7 @@ uint8_t Hs_BuildFrame(const HsFrame_t *frame, uint8_t *out)
     out[12] = frame->load;
     out[13] = frame->seq;
 
-    out[14] = Hs_Crc8_Calc(&out[HS_CRC_START], (uint8_t)(HS_CRC_END - HS_CRC_START + 1U));
+    out[14] = Handset_Crc8_Calc(&out[HANDSET_CRC_START], (uint8_t)(HANDSET_CRC_END - HANDSET_CRC_START + 1U));
 
-    return HS_FRAME_LEN;
+    return HANDSET_FRAME_LEN;
 }
