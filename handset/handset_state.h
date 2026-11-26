@@ -30,4 +30,7 @@ typedef struct
 /** A 侧写，B 侧读 */
 extern HandsetState_t g_handset_state;
 
+/** 候选槽里是否有未提交的改动（B 侧据此决定灯快闪还是常亮） */
+uint8_t Handset_State_IsCandidate(void);
+
 #endif /* HANDSET_STATE_H */
