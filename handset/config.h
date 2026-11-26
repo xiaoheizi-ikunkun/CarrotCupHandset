@@ -25,11 +25,15 @@
 /* ===================== 时基 ===================== */
 #define HANDSET_FRAME_HZ             30U     ///< 发送频率
 #define HANDSET_TICK_HZ              1000U   ///< SysTick 1 ms
+#define HANDSET_MILLISECONDS_PER_SECOND 1000U  ///< 一秒有多少毫秒（毫秒↔节拍换算用）
 
 /* ===================== 模式取值（与主控一致） ===================== */
 #define HANDSET_MODE_NUM             5U      ///< 0 INIT / 1 自动 / 2 手动 / 3 臂调试 / 4 底盘调试
 #define HANDSET_TERRAIN_NUM          2U      ///< 平路 / 颠簸（隧道=平地，2026-11-23 取消）
 #define HANDSET_LEVEL_NUM            5U      ///< 高度 1~5
+
+/* 摇杆输出满量程：协议约定 vx/vy 取值 -100~100 */
+#define HANDSET_JOY_OUTPUT_MAX       100
 
 /* ===================== 时间参数 ===================== */
 #define HANDSET_OK_LONG_MS           300U    ///< OK 长按提交

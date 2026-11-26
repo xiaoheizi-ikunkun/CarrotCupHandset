@@ -9,14 +9,11 @@
 
 #include <stdint.h>
 
-/** 启动 ADC+DMA，并开始上电校准（前 200 ms 静置取中心） */
+/** 启动 ADC+DMA，并阻塞约 200 ms 做静置校准（取中点为摇杆零点） */
 void Handset_Joy_Init(void);
 
 /** 1 ms 调一次：采样→平滑→归一化，结果写进 g_handset_state.vx / g_handset_state.vy */
 void Handset_Joy_Update(void);
-
-/** 校准是否完成（完成前摇杆输出 0） */
-uint8_t Handset_Joy_IsReady(void);
 
 /** 取当前中心值（调试用） */
 void Handset_Joy_GetCenter(uint16_t *cx, uint16_t *cy);
