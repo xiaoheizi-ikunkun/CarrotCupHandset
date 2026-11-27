@@ -277,3 +277,28 @@ uint8_t Handset_State_IsCandidate(void)
 {
     return (s_candidate_source != CANDIDATE_SOURCE_NONE) ? 1U : 0U;
 }
+
+/**
+ * @brief 取候选槽的"来源 + 值"（B 侧 led_map 用来决定哪颗灯快闪）
+ * @note  IsCandidate() 只回答"有没有"，回答不了"哪一组、哪个值"；
+ *        候选灯要亮对，必须把 s_candidate_source / s_candidate_value 露出来。
+ */
+uint8_t Handset_Panel_GetCandidate(uint8_t *source, uint8_t *value)
+{
+    if (s_candidate_source == CANDIDATE_SOURCE_NONE)
+    {
+        return 0U;
+    }
+
+    if (source != 0)
+    {
+        *source = (uint8_t)s_candidate_source;
+    }
+
+    if (value != 0)
+    {
+        *value = s_candidate_value;
+    }
+
+    return 1U;
+}

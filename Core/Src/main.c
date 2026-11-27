@@ -33,6 +33,9 @@
 #include "tick.h"
 #include "joy.h"
 #include "panel_control.h"
+#include "led_map.h"
+#include "frame_tx.h"
+#include "emergency_stop.h"
 
 /* USER CODE END Includes */
 
@@ -106,18 +109,18 @@ int main(void)
   Handset_Key_Init();
   Handset_Led_Init();
 
+  /* 急停：PA8 双边沿中断 + 上拉（CubeMX 配的 RISING + NOPULL 在这里被纠正） */
+  Handset_EmergencyStop_Init();
+
   /* 摇杆初始化：内部会阻塞约 200 ms 做静置校准 */
   Handset_Joy_Init();
 
   /* 面板状态清零 */
   Handset_Panel_Control_Init();
 
-  /* 上电自检：待命红灯常亮、平路灯慢闪、高度 3 颗常亮 */
-  Handset_Led_SetMode(HANDSET_LED_MODE_STANDBY, HANDSET_LED_ON);
-  Handset_Led_SetMode(HANDSET_LED_TERRAIN_FLAT, HANDSET_LED_BLINK_1HZ);
-  Handset_Led_SetMode(HANDSET_LED_LEVEL_1, HANDSET_LED_ON);
-  Handset_Led_SetMode(HANDSET_LED_LEVEL_2, HANDSET_LED_ON);
-  Handset_Led_SetMode(HANDSET_LED_LEVEL_3, HANDSET_LED_ON);
+  /* B 线：状态→灯、状态→30 Hz 帧 */
+  Handset_LedMap_Init();
+  Handset_FrameTx_Init();
 
   printf("\r\nhandset boot\r\n");
 
@@ -145,7 +148,10 @@ int main(void)
         Handset_Key_Scan1ms();
         Handset_Led_Tick1ms_Update();
         Handset_Joy_Update();
+        Handset_EmergencyStop_Update();
         Handset_Panel_Control_Update();
+        Handset_LedMap_Update();
+        Handset_FrameTx_Update();
         n--;
       }
     }

@@ -19,4 +19,12 @@ void Handset_Panel_Control_Init(void);
  */
 void Handset_Panel_Control_Update(void);
 
+/**
+ * @brief 取候选槽的"来源 + 值"（B 侧 led_map 用来决定哪颗灯快闪）
+ * @param source 输出，CandidateSource_t：0=NONE 1=MODE 2=TERRAIN 3=LEVEL 4=LOAD
+ * @param value  输出，候选值（source 为 0 时无意义）
+ * @return 1 = 有候选，0 = 无候选
+ */
+uint8_t Handset_Panel_GetCandidate(uint8_t *source, uint8_t *value);
+
 #endif /* HANDSET_PANEL_CONTROL_H */
