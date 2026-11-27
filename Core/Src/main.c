@@ -31,6 +31,8 @@
 #include "key.h"
 #include "led.h"
 #include "tick.h"
+#include "joy.h"
+#include "panel_control.h"
 
 /* USER CODE END Includes */
 
@@ -104,6 +106,12 @@ int main(void)
   Handset_Key_Init();
   Handset_Led_Init();
 
+  /* 摇杆初始化：内部会阻塞约 200 ms 做静置校准 */
+  Handset_Joy_Init();
+
+  /* 面板状态清零 */
+  Handset_Panel_Control_Init();
+
   /* 上电自检：待命红灯常亮、平路灯慢闪、高度 3 颗常亮 */
   Handset_Led_SetMode(HANDSET_LED_MODE_STANDBY, HANDSET_LED_ON);
   Handset_Led_SetMode(HANDSET_LED_TERRAIN_FLAT, HANDSET_LED_BLINK_1HZ);
@@ -125,10 +133,8 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     uint32_t now = Handset_GetTickMs();
-    uint8_t kid;
-    uint8_t down;
 
-    /* 把 1 ms 节拍补成实际的扫描次数，避免主循环偶尔慢一拍丢键 */
+    /* 把 1 ms 节拍补成实际的执行次数，避免主循环偶尔慢一拍丢键 */
     if (now != last_tick)
     {
       uint32_t n = now - last_tick;
@@ -138,18 +144,9 @@ int main(void)
       {
         Handset_Key_Scan1ms();
         Handset_Led_Tick1ms_Update();
+        Handset_Joy_Update();
+        Handset_Panel_Control_Update();
         n--;
-      }
-    }
-
-    /* 按键事件：打印 + 反馈灯闪 3 下 */
-    while (Handset_Key_PopEvent(&kid, &down) != 0U)
-    {
-      printf("key %2u %s\r\n", (unsigned)kid, (down != 0U) ? "DOWN" : "up");
-
-      if (down != 0U)
-      {
-        Handset_Led_SetMode(HANDSET_LED_FEEDBACK, HANDSET_LED_FLASH3);
       }
     }
   }

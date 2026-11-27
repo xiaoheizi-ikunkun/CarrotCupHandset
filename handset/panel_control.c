@@ -4,6 +4,8 @@
  * @owner   电控B（A 侧）
  */
 
+#include <stdio.h>
+
 #include "panel_control.h"
 #include "config.h"
 #include "handset_state.h"
@@ -132,6 +134,8 @@ static uint8_t Handset_Panel_Get_ArmBit(uint8_t key_id)
 static void Handset_Panel_HandleEvent(uint8_t key_id, uint8_t down)
 {
     uint8_t bit;
+
+    printf("key %2u %s\r\n", (unsigned)key_id, (down != 0U) ? "DOWN" : "up");
 
     if (down != 0U)
     {
