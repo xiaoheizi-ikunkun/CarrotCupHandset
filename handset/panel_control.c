@@ -22,19 +22,6 @@ static uint32_t s_ok_pressed_at;
 static uint8_t  s_ok_holding;
 static uint8_t  s_ok_committed;
 
-/** btn_low / btn_high 的位定义（与协议 V1.7 一致） */
-#define BUTTON_LOW_ARM_READY         0x01U   /* bit0 A 伸臂 */
-#define BUTTON_LOW_ARM_PICK          0x02U   /* bit1 B 夹紧 */
-#define BUTTON_LOW_ARM_HOME          0x04U   /* bit2 C 收回 */
-#define BUTTON_LOW_ARM_PLACE         0x08U   /* bit3 D 放置 */
-#define BUTTON_LOW_ROTATE_FAST_LEFT  0x10U
-#define BUTTON_LOW_ROTATE_FAST_RIGHT 0x20U
-#define BUTTON_LOW_ROTATE_SLOW_LEFT  0x40U
-#define BUTTON_LOW_ROTATE_SLOW_RIGHT 0x80U
-
-#define BUTTON_HIGH_FINE             0x01U   /* bit0 精细/修正 */
-#define BUTTON_HIGH_EMERGENCY        0x02U   /* bit1 急停（由 emergency_stop.c 维护） */
-
 void Handset_Panel_Control_Init(void)
 {
     s_candidate_source = CANDIDATE_SOURCE_NONE;
@@ -120,10 +107,10 @@ static uint8_t Handset_Panel_Get_ArmBit(uint8_t key_id)
 {
     switch (key_id)
     {
-        case KEY_ID_ARM_READY: return BUTTON_LOW_ARM_READY;
-        case KEY_ID_ARM_PICK:  return BUTTON_LOW_ARM_PICK;
-        case KEY_ID_ARM_HOME:  return BUTTON_LOW_ARM_HOME;
-        case KEY_ID_ARM_PLACE: return BUTTON_LOW_ARM_PLACE;
+        case KEY_ID_ARM_READY: return HANDSET_BUTTON_LOW_ARM_READY;
+        case KEY_ID_ARM_PICK:  return HANDSET_BUTTON_LOW_ARM_PICK;
+        case KEY_ID_ARM_HOME:  return HANDSET_BUTTON_LOW_ARM_HOME;
+        case KEY_ID_ARM_PLACE: return HANDSET_BUTTON_LOW_ARM_PLACE;
         default:               return 0x00U;
     }
 }
@@ -211,38 +198,38 @@ static void Handset_Panel_UpdateRotationKeys(void)
 {
     if (Handset_Key_IsDown(KEY_ID_ROT_FAST_LEFT) != 0U)
     {
-        g_handset_state.btn_low |= BUTTON_LOW_ROTATE_FAST_LEFT;
+        g_handset_state.btn_low |= HANDSET_BUTTON_LOW_ROTATE_FAST_LEFT;
     }
     else
     {
-        g_handset_state.btn_low &= (uint8_t)(~BUTTON_LOW_ROTATE_FAST_LEFT);
+        g_handset_state.btn_low &= (uint8_t)(~HANDSET_BUTTON_LOW_ROTATE_FAST_LEFT);
     }
 
     if (Handset_Key_IsDown(KEY_ID_ROT_FAST_RIGHT) != 0U)
     {
-        g_handset_state.btn_low |= BUTTON_LOW_ROTATE_FAST_RIGHT;
+        g_handset_state.btn_low |= HANDSET_BUTTON_LOW_ROTATE_FAST_RIGHT;
     }
     else
     {
-        g_handset_state.btn_low &= (uint8_t)(~BUTTON_LOW_ROTATE_FAST_RIGHT);
+        g_handset_state.btn_low &= (uint8_t)(~HANDSET_BUTTON_LOW_ROTATE_FAST_RIGHT);
     }
 
     if (Handset_Key_IsDown(KEY_ID_ROT_SLOW_LEFT) != 0U)
     {
-        g_handset_state.btn_low |= BUTTON_LOW_ROTATE_SLOW_LEFT;
+        g_handset_state.btn_low |= HANDSET_BUTTON_LOW_ROTATE_SLOW_LEFT;
     }
     else
     {
-        g_handset_state.btn_low &= (uint8_t)(~BUTTON_LOW_ROTATE_SLOW_LEFT);
+        g_handset_state.btn_low &= (uint8_t)(~HANDSET_BUTTON_LOW_ROTATE_SLOW_LEFT);
     }
 
     if (Handset_Key_IsDown(KEY_ID_ROT_SLOW_RIGHT) != 0U)
     {
-        g_handset_state.btn_low |= BUTTON_LOW_ROTATE_SLOW_RIGHT;
+        g_handset_state.btn_low |= HANDSET_BUTTON_LOW_ROTATE_SLOW_RIGHT;
     }
     else
     {
-        g_handset_state.btn_low &= (uint8_t)(~BUTTON_LOW_ROTATE_SLOW_RIGHT);
+        g_handset_state.btn_low &= (uint8_t)(~HANDSET_BUTTON_LOW_ROTATE_SLOW_RIGHT);
     }
 }
 
@@ -273,11 +260,11 @@ void Handset_Panel_Control_Update(void)
     /* 4. 精细/修正（电平，主控自己判上升沿） */
     if (Handset_Key_IsDown(KEY_ID_FINE) != 0U)
     {
-        g_handset_state.btn_high |= BUTTON_HIGH_FINE;
+        g_handset_state.btn_high |= HANDSET_BUTTON_HIGH_FINE;
     }
     else
     {
-        g_handset_state.btn_high &= (uint8_t)(~BUTTON_HIGH_FINE);
+        g_handset_state.btn_high &= (uint8_t)(~HANDSET_BUTTON_HIGH_FINE);
     }
 
     /* 急停位由 emergency_stop.c 维护，这里不动 */
