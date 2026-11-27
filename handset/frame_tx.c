@@ -12,10 +12,10 @@
 #include "frame_tx.h"
 
 #include "main.h"
-#include "usart.h"      /* huart1 的 extern 声明在这（CubeMX 生成在 usart.h，不在 main.h） */
 
 #include "config.h"
 #include "handset_state.h"
+#include "lora.h"
 #include "protocol.h"
 
 /** A/B/C/D 四个动作位（bit0~bit3，协议 V1.7 §4.2；宏来自 handset_state.h） */
@@ -31,9 +31,6 @@
 #ifndef HANDSET_BUTTON_HIGH_EMERGENCY
 #define HANDSET_BUTTON_HIGH_EMERGENCY   0x02U
 #endif
-
-/** 发送超时（ms）：15 字节 @115200 约 1.3 ms，给 2 ms 足够 */
-#define FRAMETX_UART_TIMEOUT_MS   2U
 
 static uint8_t  s_seq;          /**< 帧序号，每帧 +1，0~255 回绕 */
 static uint32_t s_budget_us;    /**< 发帧预算累加器 */
@@ -103,7 +100,11 @@ static void FrameTx_Send(void)
 
     (void)Handset_BuildFrame(&frame, buf);
 
-    (void)HAL_UART_Transmit(&huart1, buf, (uint16_t)HANDSET_FRAME_LEN, FRAMETX_UART_TIMEOUT_MS);
+    /* 交给 LoRa 层。
+     * - 模块 AUX 忙时本帧会被丢弃（不阻塞主循环），seq 已经 +1，
+     *   所以接收端会看到序号跳变 —— 这是有意设计的丢包指示。
+     * - 急停帧若被丢也不丢事件：急停是锁存的，下一帧(33 ms)仍带 bit1。 */
+    (void)Handset_Lora_Send(buf, (uint16_t)HANDSET_FRAME_LEN);
 }
 
 void Handset_FrameTx_Init(void)

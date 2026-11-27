@@ -36,6 +36,7 @@
 #include "led_map.h"
 #include "frame_tx.h"
 #include "emergency_stop.h"
+#include "lora.h"
 
 /* USER CODE END Includes */
 
@@ -111,6 +112,9 @@ int main(void)
 
   /* 急停：PA8 双边沿中断 + 上拉（CubeMX 配的 RISING + NOPULL 在这里被纠正） */
   Handset_EmergencyStop_Init();
+
+  /* LoRa：M0/M1 拉低进透传模式 */
+  Handset_Lora_Init();
 
   /* 摇杆初始化：内部会阻塞约 200 ms 做静置校准 */
   Handset_Joy_Init();
