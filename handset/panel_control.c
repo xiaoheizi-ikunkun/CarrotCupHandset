@@ -122,7 +122,9 @@ static void Handset_Panel_HandleEvent(uint8_t key_id, uint8_t down)
 {
     uint8_t bit;
 
+#if (HANDSET_DEBUG_KEY_PRINT != 0)
     printf("key %2u %s\r\n", (unsigned)key_id, (down != 0U) ? "DOWN" : "up");
+#endif
 
     if (down != 0U)
     {

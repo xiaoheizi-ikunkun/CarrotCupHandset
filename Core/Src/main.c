@@ -147,6 +147,12 @@ int main(void)
       uint32_t n = now - last_tick;
       last_tick = now;
 
+      /* 主循环若被长时间阻塞（如调试打印），补齐次数封顶，避免一口气推进太多拍 */
+      if (n > 5U)
+      {
+        n = 5U;
+      }
+
       while (n > 0U)
       {
         Handset_Key_Scan1ms();

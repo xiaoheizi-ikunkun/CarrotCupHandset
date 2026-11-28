@@ -38,6 +38,13 @@ void Handset_Joy_Init(void)
 
     (void)HAL_ADC_Start_DMA(&hadc1, (uint32_t *)s_adc_raw, 2U);
 
+    /* 循环模式下 DMA 不需要传输完成中断：HAL 会自动开启，这里关掉，
+     * 否则每秒 7 万多次中断白烧 10~15% CPU。 */
+    if (hadc1.DMA_Handle != 0)
+    {
+        __HAL_DMA_DISABLE_IT(hadc1.DMA_Handle, DMA_IT_TC);
+    }
+
     /* 等 DMA 把第一轮数据写进 s_adc_raw */
     HAL_Delay(5U);
 

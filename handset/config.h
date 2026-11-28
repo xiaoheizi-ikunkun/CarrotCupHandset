@@ -36,6 +36,9 @@
 #define HANDSET_JOY_OUTPUT_MAX       100
 
 /* ===================== 时间参数 ===================== */
+/* 调试期按键打印：1=每次按键打一行（约阻塞 1.7ms），0=关（比赛固件置 0） */
+#define HANDSET_DEBUG_KEY_PRINT         1
+
 #define HANDSET_OK_LONG_MS           300U    ///< OK 长按提交
 #define HANDSET_KEY_DEBOUNCE_MS      10U     ///< 按键消抖（连续稳定 10 ms 才认）
 

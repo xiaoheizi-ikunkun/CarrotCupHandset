@@ -12,7 +12,7 @@
 #include "board.h"
 #include "config.h"
 
-/** 行/列引脚表（行序照原理图：R1=PB12, R2=PB13, R3=PB15, R4=PB14） */
+/** 行/列引脚表（行序照原理图：R1=PB12, R2=PB13, R3=PB14, R4=PB15） */
 static const uint16_t s_rows[HANDSET_MATRIX_ROWS] = HANDSET_ROW_PINS;
 static const uint16_t s_cols[HANDSET_MATRIX_COLS] = HANDSET_COL_PINS;
 
