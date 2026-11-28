@@ -13,6 +13,8 @@
  *   led.c 的 Handset_Led_SetMode() 会把该路灯的闪烁计时清零，
  *   所以本文件必须"只有目标模式和当前模式不同时才写"，否则 8 Hz 永远闪不起来。
  */
+#include <stdio.h>
+
 #include "led_map.h"
 
 #include "board.h"
@@ -27,6 +29,63 @@
 static HandsetLedMode_t s_applied[HANDSET_LED_NUM];  /**< 已经写给 led.c 的模式 */
 static uint8_t          s_selftest_done;             /**< 预留灯自检是否结束 */
 static uint32_t         s_boot_ms;                   /**< 上电时刻 */
+
+/* ================= 临时调试打印（诊断完把 HANDSET_LEDMAP_DEBUG 改回 0）================= */
+#ifndef HANDSET_LEDMAP_DEBUG
+#define HANDSET_LEDMAP_DEBUG        0
+#endif
+
+#if HANDSET_LEDMAP_DEBUG
+static uint8_t s_dbg_mode   = 0xFFU;
+static uint8_t s_dbg_terr   = 0xFFU;
+static uint8_t s_dbg_level  = 0xFFU;
+static uint8_t s_dbg_load   = 0xFFU;
+static uint8_t s_dbg_src    = 0xFFU;
+static uint8_t s_dbg_val    = 0xFFU;
+static uint8_t s_dbg_cand   = 0xFFU;
+static uint8_t s_dbg_estop  = 0xFFU;
+
+static void LedMap_DebugTrace(uint8_t has_cand, uint8_t src, uint8_t val, uint8_t estop)
+{
+    if (s_dbg_mode != g_handset_state.mode)
+    {
+        s_dbg_mode = g_handset_state.mode;
+        printf("MODE=%u\r\n", (unsigned)s_dbg_mode);
+    }
+
+    if (s_dbg_terr != g_handset_state.terrain)
+    {
+        s_dbg_terr = g_handset_state.terrain;
+        printf("TERRAIN=%u\r\n", (unsigned)s_dbg_terr);
+    }
+
+    if (s_dbg_level != g_handset_state.level)
+    {
+        s_dbg_level = g_handset_state.level;
+        printf("LEVEL=%u\r\n", (unsigned)s_dbg_level);
+    }
+
+    if (s_dbg_load != g_handset_state.load)
+    {
+        s_dbg_load = g_handset_state.load;
+        printf("LOAD=%u\r\n", (unsigned)s_dbg_load);
+    }
+
+    if ((s_dbg_src != src) || (s_dbg_val != val) || (s_dbg_cand != has_cand))
+    {
+        s_dbg_src  = src;
+        s_dbg_val  = val;
+        s_dbg_cand = has_cand;
+        printf("CAND has=%u src=%u val=%u\r\n", (unsigned)has_cand, (unsigned)src, (unsigned)val);
+    }
+
+    if (s_dbg_estop != estop)
+    {
+        s_dbg_estop = estop;
+        printf("ESTOP=%u\r\n", (unsigned)estop);
+    }
+}
+#endif
 
 /**
  * @brief 只在模式变化时写 led.c，避免重置闪烁计时
@@ -103,6 +162,11 @@ void Handset_LedMap_Update(void)
         cand_src = (uint8_t)CANDIDATE_SOURCE_NONE;
         cand_val = 0U;
     }
+
+#if HANDSET_LEDMAP_DEBUG
+    LedMap_DebugTrace(has_cand, cand_src, cand_val,
+                      (uint8_t)(((g_handset_state.btn_high & HANDSET_BUTTON_HIGH_EMERGENCY) != 0U) ? 1U : 0U));
+#endif
 
     cand_mode    = (uint8_t)((has_cand != 0U) && (cand_src == (uint8_t)CANDIDATE_SOURCE_MODE))    ? 1U : 0U;
     cand_terrain = (uint8_t)((has_cand != 0U) && (cand_src == (uint8_t)CANDIDATE_SOURCE_TERRAIN)) ? 1U : 0U;

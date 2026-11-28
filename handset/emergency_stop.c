@@ -23,12 +23,23 @@
  *   - 灯效：led_map.c 的「预留灯」分支
  *   - 协议 V1.7 §7 的预留灯那一行需要补"急停锁存时常亮"
  */
+#include <stdio.h>
+
 #include "emergency_stop.h"
 
 #include "main.h"
 
 #include "board.h"
 #include "handset_state.h"
+#include "led.h"
+
+/* ============ 临时诊断：PA8 电平可视化（诊断完改回 0）============
+ * 1 = 把"反馈灯"临时当 PA8 指示灯：按下亮、松开灭
+ *     用于判断按键到底有没有把 PA8 拉低（不依赖串口）
+ * 0 = 恢复正式行为 */
+#ifndef HANDSET_ESTOP_DEBUG
+#define HANDSET_ESTOP_DEBUG     0
+#endif
 
 /** 1 = 急停锁存中（volatile：EXTI 回调和主循环都会读写） */
 static volatile uint8_t s_latched;
@@ -96,6 +107,10 @@ void Handset_EmergencyStop_Init(void)
     }
 
     EmergencyStop_Apply();
+
+#if HANDSET_ESTOP_DEBUG
+    printf("PA8 init=%u\r\n", (unsigned)EmergencyStop_RawPressed());
+#endif
 }
 
 void Handset_EmergencyStop_Update(void)
@@ -154,6 +169,22 @@ void Handset_EmergencyStop_Update(void)
 
     s_pressed = pressed;
     EmergencyStop_Apply();
+
+#if HANDSET_ESTOP_DEBUG
+    {
+        static uint8_t s_dbg_last = 0xFFU;
+
+        if (pressed != s_dbg_last)
+        {
+            s_dbg_last = pressed;
+            printf("PA8=%u\r\n", (unsigned)pressed);
+
+            /* 反馈灯直接跟 PA8 电平：按下亮、松开灭 */
+            Handset_Led_SetMode(HANDSET_LED_FEEDBACK,
+                                (pressed != 0U) ? HANDSET_LED_ON : HANDSET_LED_OFF);
+        }
+    }
+#endif
 }
 
 uint8_t Handset_EmergencyStop_IsLatched(void)
