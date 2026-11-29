@@ -183,9 +183,17 @@ void Handset_LedMap_Update(void)
                      (g_handset_state.mode == 0U) ? HANDSET_LED_ON : HANDSET_LED_OFF);
     }
 
-    if ((cand_mode != 0U) && ((cand_val == 1U) || (cand_val == 2U)))
+    /* 比赛组一颗灯要表示两个子模式（1 自动 / 2 手动），候选时用闪法区分：
+     *   候选 = 自动(1) -> 连续 8 Hz
+     *   候选 = 手动(2) -> 断续 8 Hz（闪 350 ms / 停 150 ms）
+     * 提交后仍按原规则：1 = 1 Hz 慢闪，2 = 常亮。 */
+    if ((cand_mode != 0U) && (cand_val == 1U))
     {
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_BLINK_8HZ);
+    }
+    else if ((cand_mode != 0U) && (cand_val == 2U))
+    {
+        LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_BLINK_8HZ_BURST);
     }
     else if (g_handset_state.mode == 1U)
     {
@@ -200,9 +208,14 @@ void Handset_LedMap_Update(void)
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_OFF);
     }
 
-    if ((cand_mode != 0U) && (cand_val >= 3U))
+    /* 调试组同理：候选 = 臂调试(3) -> 连续；候选 = 底盘调试(4) -> 断续 */
+    if ((cand_mode != 0U) && (cand_val == 3U))
     {
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_DEBUG, HANDSET_LED_BLINK_8HZ);
+    }
+    else if ((cand_mode != 0U) && (cand_val == 4U))
+    {
+        LedMap_Apply((uint8_t)HANDSET_LED_MODE_DEBUG, HANDSET_LED_BLINK_8HZ_BURST);
     }
     else if (g_handset_state.mode == 3U)
     {
