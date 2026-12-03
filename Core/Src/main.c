@@ -37,6 +37,7 @@
 #include "frame_tx.h"
 #include "emergency_stop.h"
 #include "lora.h"
+#include "watchdog.h"
 
 /* USER CODE END Includes */
 
@@ -126,7 +127,11 @@ int main(void)
   Handset_LedMap_Init();
   Handset_FrameTx_Init();
 
-  printf("\r\nhandset boot\r\n");
+  printf("\r\nhandset boot  proto V2.1 (16B, VER 0x03)\r\n");
+
+  /* 看门狗最后启动：前面 Handset_Joy_Init() 会阻塞约 200 ms 做标定，
+   * 先开狗会在标定期间被咬（复位）。 */
+  Handset_Watchdog_Init();
 
   uint32_t last_tick = 0U;
 
@@ -139,6 +144,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    Handset_Watchdog_Feed();
+
     uint32_t now = Handset_GetTickMs();
 
     /* 把 1 ms 节拍补成实际的执行次数，避免主循环偶尔慢一拍丢键 */

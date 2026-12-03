@@ -57,18 +57,14 @@ static volatile uint8_t s_wait_release;
 static uint8_t s_pressed;
 
 /**
- * @brief 把锁存状态同步到 btn_high.bit1
+ * @brief 把锁存状态同步到「急停标志」
+ * @note  2026-12-03 重构：不再读-改-写 g_handset_state.btn_high，
+ *        改为写 handset_state.c 里的独立标志（单字节写，中断里也能安全调用）。
+ *        组帧时由 frame_tx.c 把标志并入 btn_high.bit1，那里是唯一合成点。
  */
 static void EmergencyStop_Apply(void)
 {
-    if (s_latched != 0U)
-    {
-        g_handset_state.btn_high |= HANDSET_BUTTON_HIGH_EMERGENCY;
-    }
-    else
-    {
-        g_handset_state.btn_high &= (uint8_t)(~HANDSET_BUTTON_HIGH_EMERGENCY);
-    }
+    Handset_State_SetEstop((s_latched != 0U) ? 1U : 0U);
 }
 
 /**
