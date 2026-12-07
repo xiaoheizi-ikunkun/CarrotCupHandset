@@ -81,24 +81,6 @@ static void Handset_Panel_Cycle(CandidateSource_t source, uint8_t current, uint8
     s_candidate_value  = (uint8_t)((base + 1U) % count);
 }
 
-/**
- * @brief 动作键的载荷守卫
- * @return 1 = 允许发这一位，0 = 拒发
- */
-static uint8_t Handset_Panel_ArmAllowed(uint8_t key_id)
-{
-    if ((key_id == (uint8_t)KEY_ID_ARM_READY) || (key_id == (uint8_t)KEY_ID_ARM_PICK))
-    {
-        return (g_handset_state.load == 0U) ? 1U : 0U;   /* 伸臂/夹紧 需空载 */
-    }
-
-    if (key_id == (uint8_t)KEY_ID_ARM_PLACE)
-    {
-        return (g_handset_state.load != 0U) ? 1U : 0U;   /* 放置 需携块 */
-    }
-
-    return 1U;                                            /* C 收回不限载荷 */
-}
 
 /**
  * @brief 动作键 → btn_low 的位
@@ -148,6 +130,9 @@ static void Handset_Panel_HandleEvent(uint8_t key_id, uint8_t down)
             case KEY_ID_LOAD:
                 /* 载荷键直通：按下即翻转，不进候选槽 */
                 g_handset_state.load = (g_handset_state.load == 0U) ? 1U : 0U;
+
+                /* 同时当作"选下一个槽位"上报（主控 btn_high bit3） */
+                g_handset_state.btn_high |= HANDSET_BUTTON_HIGH_SLOT_NEXT;
                 break;
 
             case KEY_ID_OK:
@@ -160,15 +145,8 @@ static void Handset_Panel_HandleEvent(uint8_t key_id, uint8_t down)
             case KEY_ID_ARM_PICK:
             case KEY_ID_ARM_HOME:
             case KEY_ID_ARM_PLACE:
-                if (Handset_Panel_ArmAllowed(key_id) == 0U)
-                {
-                    /* 载荷不符：不发这一位，反馈灯闪三下 */
-                    Handset_Led_SetMode(HANDSET_LED_FEEDBACK, HANDSET_LED_FLASH3);
-                }
-                else
-                {
-                    g_handset_state.btn_low |= Handset_Panel_Get_ArmBit(key_id);
-                }
+                /* 暂无任何前置条件（载荷语义已取消），按下直接发这一位 */
+                g_handset_state.btn_low |= Handset_Panel_Get_ArmBit(key_id);
                 break;
 
             default:
@@ -181,6 +159,10 @@ static void Handset_Panel_HandleEvent(uint8_t key_id, uint8_t down)
         /* 松开 OK：取消长按计时 */
         s_ok_holding   = 0U;
         s_ok_committed = 0U;
+    }
+    else if (key_id == KEY_ID_LOAD)
+    {
+        g_handset_state.btn_high &= (uint8_t)(~HANDSET_BUTTON_HIGH_SLOT_NEXT);
     }
     else
     {

@@ -183,9 +183,15 @@ void Handset_LedMap_Update(void)
                      (g_handset_state.mode == 0U) ? HANDSET_LED_ON : HANDSET_LED_OFF);
     }
 
-    if ((cand_mode != 0U) && ((cand_val == 1U) || (cand_val == 2U)))
+    if ((cand_mode != 0U) && (cand_val == 1U))
     {
+        /* 候选 = 自动：连续 8 Hz */
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_BLINK_8HZ);
+    }
+    else if ((cand_mode != 0U) && (cand_val == 2U))
+    {
+        /* 候选 = 手动：断续 8 Hz（闪 350 / 停 150），和自动区分开 */
+        LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_BLINK_8HZ_BURST);
     }
     else if (g_handset_state.mode == 1U)
     {
@@ -200,9 +206,15 @@ void Handset_LedMap_Update(void)
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_RACE, HANDSET_LED_OFF);
     }
 
-    if ((cand_mode != 0U) && (cand_val >= 3U))
+    if ((cand_mode != 0U) && (cand_val == 3U))
     {
+        /* 候选 = 机械臂调试：连续 8 Hz */
         LedMap_Apply((uint8_t)HANDSET_LED_MODE_DEBUG, HANDSET_LED_BLINK_8HZ);
+    }
+    else if ((cand_mode != 0U) && (cand_val >= 4U))
+    {
+        /* 候选 = 底盘调试：断续 8 Hz */
+        LedMap_Apply((uint8_t)HANDSET_LED_MODE_DEBUG, HANDSET_LED_BLINK_8HZ_BURST);
     }
     else if (g_handset_state.mode == 3U)
     {
