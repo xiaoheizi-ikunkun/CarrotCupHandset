@@ -65,17 +65,19 @@ uint8_t Handset_BuildFrame(const HsFrame_t *frame, uint8_t *out)
     out[3] = HANDSET_TYPE;
     out[4] = HANDSET_DATA_LEN;
 
-    out[5] = (uint8_t)frame->vx;
-    out[6] = (uint8_t)frame->vy;
-    out[7] = frame->btn_low;
-    out[8] = frame->btn_high;
-    out[9] = frame->mode;
-    out[10] = frame->terrain;
-    out[11] = frame->level;
-    out[12] = frame->load;
-    out[13] = frame->seq;
+    out[5]  = (uint8_t)frame->vx;
+    out[6]  = (uint8_t)frame->vy;
+    out[7]  = (uint8_t)frame->vx2;
+    out[8]  = (uint8_t)frame->vy2;
+    out[9]  = frame->btn_low;
+    out[10] = frame->btn_high;
+    out[11] = frame->mode;
+    out[12] = frame->terrain;
+    out[13] = frame->slot;
+    out[14] = frame->seq;
 
-    out[14] = Handset_Crc8_Calc(&out[HANDSET_CRC_START], (uint8_t)(HANDSET_CRC_END - HANDSET_CRC_START + 1U));
+    /* 协议 V2.0 §六：覆盖偏移 2（VER）到 14（seq）共 13 字节，结果写偏移 15 */
+    out[15] = Handset_Crc8_Calc(&out[HANDSET_CRC_START], (uint8_t)(HANDSET_CRC_END - HANDSET_CRC_START + 1U));
 
     return HANDSET_FRAME_LEN;
 }

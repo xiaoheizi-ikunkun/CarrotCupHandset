@@ -47,7 +47,8 @@ void Handset_EmergencyStop_Update(void);
 /**
  * @brief 当前是否处于急停锁存
  * @return 1 = 锁存中
- * @note  正常情况直接用 g_handset_state.btn_high 的 bit1 即可，这个给调试用。
+ * @note  正常情况用 Handset_State_IsEstop() 判断即可（2026-12-03 起急停是独立标志，
+ *        不再存在 g_handset_state.btn_high 里）；本函数给调试用。
  */
 uint8_t Handset_EmergencyStop_IsLatched(void);
 

@@ -1,11 +1,15 @@
 /**
  * @file    key.c
- * @brief   4x4 按键矩阵 + 独立键（摇杆按压）扫描、消抖、事件队列。
+ * @brief   4x4 按键矩阵 + 2 颗独立键扫描、消抖、事件队列。
  * @owner   电控B
  *
  * 行线开漏输出：拉低选中，置高 = 释放（高阻），避免多键按下时两条行线互怼。
  * 列线内部上拉：读到 0 = 按下。
  * 无二极管，三键成 L 会出鬼键：一轮里 ≥3 个闭合就整轮丢弃，沿用上一轮。
+ *
+ * 协议 V2.1（2026-12-02）：矩阵 16 格已满，新增的两个功能走独立脚：
+ *   PA15（U2 第 38 脚）选下一个槽位、PC15（U2 第 4 脚）快速松爪，
+ *   都是上拉输入、低 = 按下，和急停 PA8 同款接法，不加外部电阻。
  */
 
 #include "key.h"
@@ -119,6 +123,15 @@ void Handset_Key_Init(void)
 
     HAL_GPIO_WritePin(HANDSET_ROW_PORT, HANDSET_ROW_MASK, GPIO_PIN_SET);
 
+    /* V2.1 独立键：PA15 / PC15 上拉输入（低 = 按下） */
+    gpio.Pin  = HANDSET_KEY_SLOT_NEXT_PIN;
+    gpio.Mode = GPIO_MODE_INPUT;
+    gpio.Pull = GPIO_PULLUP;
+    HAL_GPIO_Init(HANDSET_KEY_SLOT_NEXT_PORT, &gpio);
+
+    gpio.Pin  = HANDSET_KEY_GRIP_RELEASE_PIN;
+    HAL_GPIO_Init(HANDSET_KEY_GRIP_RELEASE_PORT, &gpio);
+
     for (k = 0U; k < (uint8_t)KEY_ID_TOTAL; k++)
     {
         s_debounce_history[k] = 0U;
@@ -145,12 +158,17 @@ void Handset_Key_Scan1ms(void)
 
     s_last_scan_bits = bits;
 
-    /* 矩阵 16 位 + 摇杆按压（PA15，低有效） */
+    /* 矩阵 16 位 + V2.1 的两颗独立键（低有效） */
     state = (uint32_t)bits;
 
-    if (HAL_GPIO_ReadPin(HANDSET_JOYBTN_PORT, HANDSET_JOYBTN_PIN) == GPIO_PIN_RESET)
+    if (HAL_GPIO_ReadPin(HANDSET_KEY_SLOT_NEXT_PORT, HANDSET_KEY_SLOT_NEXT_PIN) == GPIO_PIN_RESET)
     {
-        state |= (1UL << KEY_ID_JOYBTN);
+        state |= (1UL << KEY_ID_SLOT_NEXT);
+    }
+
+    if (HAL_GPIO_ReadPin(HANDSET_KEY_GRIP_RELEASE_PORT, HANDSET_KEY_GRIP_RELEASE_PIN) == GPIO_PIN_RESET)
+    {
+        state |= (1UL << KEY_ID_GRIP_RELEASE);
     }
 
     for (k = 0U; k < (uint8_t)KEY_ID_TOTAL; k++)
