@@ -27,6 +27,7 @@
 /* ===== btn_high 的位（协议 V1.7 §4.3） ===== */
 #define HANDSET_BUTTON_HIGH_FINE              0x01U   /**< bit0 精细/修正：按住=1，主控判上升沿切换 */
 #define HANDSET_BUTTON_HIGH_EMERGENCY         0x02U   /**< bit1 急停：按下即置 1 */
+#define HANDSET_BUTTON_HIGH_SLOT_NEXT         0x08U   /**< bit3 选下一个槽位：按住=1，主控判上升沿 */
 /* bit2~7 保留，固定发 0 */
 
 /** 一帧要发的全部内容（对应协议 V1.7 偏移 5~12） */

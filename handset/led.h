@@ -16,7 +16,12 @@ typedef enum
     HANDSET_LED_ON,          /**< 常亮 */
     HANDSET_LED_BLINK_8HZ,   /**< 8 Hz 快闪（候选待确认） */
     HANDSET_LED_BLINK_1HZ,   /**< 1 Hz 慢闪 */
-    HANDSET_LED_FLASH3       /**< 快闪 3 次后回到 OFF（按键被拒） */
+    HANDSET_LED_FLASH3,      /**< 快闪 3 次后回到 OFF（按键被拒） */
+
+    /** 断续 8 Hz：闪 350 ms、停 150 ms，周期 500 ms。
+     *  一颗灯要表示两个子模式时，第 1 个用 BLINK_8HZ（连续），
+     *  第 2 个用本模式（断续），候选时一眼能看出是哪一档。 */
+    HANDSET_LED_BLINK_8HZ_BURST
 } HandsetLedMode_t;
 
 /** 初始化 13 路 GPIO */

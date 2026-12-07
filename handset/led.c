@@ -72,6 +72,19 @@ void Handset_Led_Tick1ms_Update(void)
                 on = (s_elapsed_milliseconds[i] < 500U) ? 1U : 0U;
                 break;
 
+            case HANDSET_LED_BLINK_8HZ_BURST:
+                /* 500 ms 一个周期：前 350 ms 按 8 Hz 闪，后 150 ms 灭 */
+                s_elapsed_milliseconds[i] = (uint16_t)((s_elapsed_milliseconds[i] + 1U) % 500U);
+                if (s_elapsed_milliseconds[i] < 350U)
+                {
+                    on = ((s_elapsed_milliseconds[i] % 125U) < 62U) ? 1U : 0U;
+                }
+                else
+                {
+                    on = 0U;
+                }
+                break;
+
             case HANDSET_LED_FLASH3:
                 /* 250 ms 一个周期，闪 3 次共 750 ms，然后熄灭 */
                 s_elapsed_milliseconds[i]++;
