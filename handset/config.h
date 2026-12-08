@@ -23,7 +23,9 @@
 #define HANDSET_CRC_END               13U     ///< CRC 覆盖终点（seq）
 
 /* ===================== 时基 ===================== */
-#define HANDSET_FRAME_HZ             30U     ///< 发送频率
+/* LoRa 空口 18.2 kbps（LEVEL=5），一帧 15 字节占用约 20~30 ms（含前导/切换），
+ * 30 Hz 会撞上模块忙 -> 丢帧（实测主控看到 421 ms 间隔）。降到 20 Hz 留出余量。 */
+#define HANDSET_FRAME_HZ             20U     ///< 发送频率（LoRa 空口限制，原 30）
 #define HANDSET_TICK_HZ              1000U   ///< SysTick 1 ms
 #define HANDSET_MILLISECONDS_PER_SECOND 1000U  ///< 一秒有多少毫秒（毫秒↔节拍换算用）
 
