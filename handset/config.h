@@ -23,6 +23,12 @@
 #define HANDSET_CRC_START             2U     ///< CRC 覆盖起点（VER）
 #define HANDSET_CRC_END              14U     ///< CRC 覆盖终点（seq）
 
+/* ===================== 固件形态标记 =====================
+ * 1 = 纯 LED 版（本分支 led-slot）：12 颗灯 + 2 颗槽位灯(PA2/PA3)，无 USART2
+ * 0 = 其他形态（OLED 版在 oled 分支上另有实现，不要在这里改）
+ * 仅用于阅读代码时快速分辨；改动行为请改具体模块。 */
+#define HANDSET_BOARD_LED_ONLY      1U
+
 /* ===================== 时基 ===================== */
 #define HANDSET_FRAME_HZ             30U     ///< 发送频率
 #define HANDSET_TICK_HZ              1000U   ///< SysTick 1 ms
@@ -47,7 +53,10 @@
  *        比赛自动(1) / 比赛手动(2)               → 静默（每次 printf 约阻塞 1.7 ms）
  *      所以同一个固件既能调试又能比赛，赛前不用重新烧录。
  *   判断逻辑在 panel_control.c 的 Handset_Panel_LogOn()。 */
-#define HANDSET_DEBUG_KEY_PRINT         1
+/* 【纯 LED 版】PA2/PA3 已改作槽位灯，没有调试串口了，printf 必须关掉：
+ *   - 关掉后 panel_control / led_map 里的 printf 整段不参与编译
+ *   - 需要串口日志时请切到 oled 分支，或临时改回 USART2（见 board.h 头注释） */
+#define HANDSET_DEBUG_KEY_PRINT         0
 
 #define HANDSET_OK_LONG_MS           300U    ///< OK 长按提交
 #define HANDSET_KEY_DEBOUNCE_MS      10U     ///< 按键消抖（连续稳定 10 ms 才认）

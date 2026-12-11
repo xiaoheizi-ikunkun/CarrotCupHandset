@@ -105,7 +105,10 @@ int main(void)
   MX_DMA_Init();
   MX_ADC1_Init();
   MX_USART1_UART_Init();
-  MX_USART2_UART_Init();
+  /* 【纯 LED 版】PA2/PA3 已改作槽位灯（board.h），不再初始化 USART2。
+   * 没有调试串口，printf 相关代码由 HANDSET_DEBUG_KEY_PRINT=0 关闭。
+   * OLED 版请保留自己的 USART2/OLED 初始化，不要照搬这里。 */
+  /* MX_USART2_UART_Init(); */
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   Handset_Key_Init();
@@ -127,7 +130,7 @@ int main(void)
   Handset_LedMap_Init();
   Handset_FrameTx_Init();
 
-  printf("\r\nhandset boot  proto V2.1 (16B, VER 0x03)\r\n");
+  /* 【纯 LED 版】没有调试串口，启动横幅一并去掉；需要看日志请用 oled 分支。 */
 
   /* 看门狗最后启动：前面 Handset_Joy_Init() 会阻塞约 200 ms 做标定，
    * 先开狗会在标定期间被咬（复位）。 */

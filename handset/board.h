@@ -1,11 +1,24 @@
 /**
  * @file    board.h
- * @brief   引脚映射：矩阵行列、10 颗 LED、双摇杆 ADC 通道。
+ * @brief   引脚映射：矩阵行列、12 颗 LED、双摇杆 ADC 通道。
  * @owner   电控B
  *
- * 依据：协议 V2.0（2026-12-01）+《V2.0 硬件最小改动方案 rev4》§2 引脚账
+ * 依据：协议 V2.1（2026-12-02）+《V2.0 硬件最小改动方案 rev4》§2 引脚账
  *       + 遥控器引脚总表 v1.2（原理图 V1.0，11-18）
  * 改硬件只需要改这一个文件。
+ *
+ * ================ 固件版本区分（务必看清）================
+ * 本文件属于 **纯 LED 版**（分支 led-slot，基于 master 的 V2.1）。
+ * OLED 版在另一个分支（oled）上开发，两版**不合并、不互相覆盖**：
+ *
+ *   纯 LED 版（本分支）   ：12 颗状态灯全驱动 + 2 颗槽位灯（PA2 / PA3）
+ *   纯 LED 版占用调试串口 ：PA2/PA3 原本是 USART2（printf），现已改灯，
+ *                           本版**不要**再初始化 USART2，见 main.c；
+ *                           调试改用 SWD / OpenOCD。
+ *   OLED 版（oled 分支）  ：PB0/PB4/PB7/PB8/PB9/PB11 被屏占用，不初始化 LED，
+ *                           也**没有**槽位灯（槽位画在屏上）。
+ *
+ * 在 oled 分支上看到 PA2/PA3 被当灯用 → 说明拿错分支了。
  *
  * ================ V1.7 → V2.0 引脚变化（rev4 §2）================
  *   PA6   高度1 灯  -> 右杆 X（ADC1_IN6）
@@ -13,10 +26,17 @@
  *   PA5   高度2 灯  -> 单控 1 灯
  *   PA4   高度3 灯  -> 单控 2 灯
  *   PB11  高度4 灯  -> 单控 3 灯
- *   PC15  高度5 灯  -> 拆，空（备用键位）
- *   PA15  摇杆按压  -> 取消，空（备用）
+ *   PC15  高度5 灯  -> 拆，改「快速松爪」独立键
+ *   PA15  摇杆按压  -> 取消，改「选下一个槽位」独立键
  *   模式灯 PB0/PB1/PB7、地形灯 PB8/PB9、反馈 PC13、预留 PC14：不动
  * 灯数 13 -> 10。
+ *
+ * ================ V2.1 追加：2 颗槽位灯（仅纯 LED 版）================
+ *   槽位 1 灯 -> PA2（原 USART2_TX）
+ *   槽位 2 灯 -> PA3（原 USART2_RX）
+ * 来源：交接包 §7 待定项，方案 A —— 牺牲手持调试串口，保住全部现有灯语义。
+ * 代价：PA2/PA3 不能再接 USB-TTL（会和灯输出对顶）。
+ * 灯数 10 -> 12。
  */
 
 #ifndef HANDSET_BOARD_H
@@ -43,12 +63,13 @@
 #define HANDSET_MATRIX_ROWS      4U
 #define HANDSET_MATRIX_COLS      4U
 
-/* ===================== LED（10 颗，高电平点亮） =====================
+/* ===================== LED（12 颗，高电平点亮） =====================
  * GPIO → LED 阳极 → 1k → GND（1k 为改板后取值，见交接包 2.5）
  *
  * 模式：PB0 红(初始/待命) / PB1 绿(比赛) / PB7 蓝(调试)
  * 地形：PB8 平地 / PB9 颠簸
  * 单控：PA5 单控1 / PA4 单控2 / PB11 单控3
+ * 槽位：PA2 槽位1 / PA3 槽位2   ← 纯 LED 版新增，占用原调试串口
  * 反馈：PC13    预留：PC14（急停锁存常亮 + 上电自检）
  */
 typedef enum
@@ -63,6 +84,8 @@ typedef enum
     HANDSET_LED_SINGLE_3,         /* PB11 单控 3（上臂 J3） */
     HANDSET_LED_FEEDBACK,         /* PC13 反馈 */
     HANDSET_LED_RESERVED,         /* PC14 预留（急停锁存常亮 + 上电自检） */
+    HANDSET_LED_SLOT_1,           /* PA2  槽位 1（纯 LED 版，原 USART2_TX） */
+    HANDSET_LED_SLOT_2,           /* PA3  槽位 2（纯 LED 版，原 USART2_RX） */
     HANDSET_LED_NUM
 } HandsetLedId_t;
 
@@ -79,9 +102,11 @@ typedef enum
 #endif
 
 #define HANDSET_LED_PORTS        { GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, \
-                                   GPIOA, GPIOA, GPIOB, GPIOC, GPIOC }
+                                   GPIOA, GPIOA, GPIOB, GPIOC, GPIOC, \
+                                   GPIOA, GPIOA }
 #define HANDSET_LED_PINS         { GPIO_PIN_0,  GPIO_PIN_1,  GPIO_PIN_7,  GPIO_PIN_8,  GPIO_PIN_9, \
-                                   GPIO_PIN_5,  GPIO_PIN_4,  GPIO_PIN_11, GPIO_PIN_13, GPIO_PIN_14 }
+                                   GPIO_PIN_5,  GPIO_PIN_4,  GPIO_PIN_11, GPIO_PIN_13, GPIO_PIN_14, \
+                                   GPIO_PIN_2,  GPIO_PIN_3 }
 
 /* ===================== 其他 ===================== */
 

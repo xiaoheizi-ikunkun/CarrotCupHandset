@@ -53,16 +53,16 @@ static uint8_t  s_single_ctrl;
  *
  * @return 1 = 允许打印，0 = 静默
  */
+#if (HANDSET_DEBUG_KEY_PRINT != 0)
+/* 【纯 LED 版】HANDSET_DEBUG_KEY_PRINT = 0 时整个函数连同调用点一起被编译掉，
+ * 避免 "defined but not used" 告警（调用点本身也在同一个 #if 里）。 */
 static uint8_t Handset_Panel_LogOn(void)
 {
-#if (HANDSET_DEBUG_KEY_PRINT != 0)
     uint8_t m = g_handset_state.mode;
 
     return ((m == 0U) || (m >= 3U)) ? 1U : 0U;
-#else
-    return 0U;
-#endif
 }
+#endif /* HANDSET_DEBUG_KEY_PRINT */
 
 void Handset_Panel_Control_Init(void)
 {

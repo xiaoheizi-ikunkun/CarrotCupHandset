@@ -86,6 +86,19 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+  /*Configure GPIO pins : PA2 PA3
+       纯 LED 版（V2.1 + 槽位灯）：
+         PA2 / PA3 = 槽位 1 / 槽位 2 灯（原本是 USART2_TX / RX）
+         本版不再初始化 USART2（见 main.c），这两脚改推挽输出。
+         OLED 版请勿套用这段（那版没有槽位灯）。
+         改板注意：原调试排针不能再插 USB-TTL，否则与灯输出对顶。 */
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2|GPIO_PIN_3, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = GPIO_PIN_2|GPIO_PIN_3;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
   /*Configure GPIO pins : PB0 PB1 PB11 PB12
                            PB13 PB14 PB15 PB7
                            PB8 PB9 */

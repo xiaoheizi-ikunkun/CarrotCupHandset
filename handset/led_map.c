@@ -246,6 +246,18 @@ void Handset_LedMap_Update(void)
     LedMap_Apply((uint8_t)HANDSET_LED_SINGLE_3,
                  (single == HANDSET_SINGLE_CTRL_3) ? HANDSET_LED_ON : HANDSET_LED_OFF);
 
+    /* ---------- 槽位灯（2 颗，PA2 / PA3）—— 纯 LED 版专用 ----------
+     * V2.1 §五：槽位由「选下一个槽位」键直接切换，不进候选，
+     * 所以这里只做镜像，不闪、不延时：
+     *   slot == 0 -> 槽位 1 灯常亮
+     *   slot == 1 -> 槽位 2 灯常亮
+     *   越界（>= HANDSET_SLOT_NUM）两颗全灭。
+     * 注意：这两颗灯占用了原 USART2 的 PA2/PA3，OLED 版没有这一段。 */
+    LedMap_Apply((uint8_t)HANDSET_LED_SLOT_1,
+                 (g_handset_state.slot == 0U) ? HANDSET_LED_ON : HANDSET_LED_OFF);
+    LedMap_Apply((uint8_t)HANDSET_LED_SLOT_2,
+                 (g_handset_state.slot == 1U) ? HANDSET_LED_ON : HANDSET_LED_OFF);
+
     /* ---------- 反馈灯（PC13）----------
      * 协议 V1.7 §7 只定义"快闪 3 次 = 按键被拒"，由 panel_control.c 在拒发时
      * 直接 Handset_Led_SetMode(FEEDBACK, FLASH3)。
