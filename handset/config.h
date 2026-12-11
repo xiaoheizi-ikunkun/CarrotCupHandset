@@ -24,7 +24,10 @@
 #define HANDSET_CRC_END              14U     ///< CRC 覆盖终点（seq）
 
 /* ===================== 时基 ===================== */
-#define HANDSET_FRAME_HZ             30U     ///< 发送频率
+/* LoRa 空口 18.2 kbps（LEVEL=5）时，一帧 16 字节连前导/收发切换约占 20~30 ms，
+ * 30 Hz（33 ms）会撞上限丢帧（实测主控收到间隔 421 ms 的整段丢失）。
+ * 降到 20 Hz（50 ms）留出余量。2026-12-11 按电控要求调整。 */
+#define HANDSET_FRAME_HZ             20U     ///< 发送频率
 #define HANDSET_TICK_HZ              1000U   ///< SysTick 1 ms
 #define HANDSET_MILLISECONDS_PER_SECOND 1000U  ///< 一秒有多少毫秒（毫秒↔节拍换算用）
 
@@ -52,8 +55,36 @@
 #define HANDSET_OK_LONG_MS           300U    ///< OK 长按提交
 #define HANDSET_KEY_DEBOUNCE_MS      10U     ///< 按键消抖（连续稳定 10 ms 才认）
 
+/* ===================== OLED 状态页（正式版开关） =====================
+ * 0 = 纯 LED 版本（默认，原样不动）
+ * 1 = OLED 版本：不初始化 LED（引脚被屏占用），改画状态页
+ * 命令行覆盖：-DHANDSET_USE_OLED=1
+ */
+#ifndef HANDSET_USE_OLED
+#define HANDSET_USE_OLED             0
+#endif
+
 /* ===================== 硬件差异 ===================== */
 #define HANDSET_MATRIX_HAS_DIODES    0U      ///< 1 = 矩阵已焊 1N4148W；0 = 未焊，按"3 键即丢"兜底
+
+/* ===================== OLED 台架自检 =====================
+ * 1 = 编译成「OLED 自检固件」：上电只跑屏 + 字库测试，不跑手柄逻辑（不初始化 LED/按键/LoRa）
+ * 0 = 正常手柄固件（默认）
+ * 台架上验证屏和字库时用 1；正式固件必须 0。
+ * 可以在命令行覆盖：-DHANDSET_OLED_TEST=1
+ */
+#ifndef HANDSET_OLED_TEST
+#define HANDSET_OLED_TEST            0
+#endif
+
+/* ===================== OLED 状态页轮播演示 =====================
+ * 1 = 编译成「状态页轮播固件」：上电自动循环展示所有状态（模拟按键效果）
+ * 0 = 正常固件
+ * 命令行覆盖：-DHANDSET_OLED_DEMO=1
+ */
+#ifndef HANDSET_OLED_DEMO
+#define HANDSET_OLED_DEMO            0
+#endif
 
 /* ===================== 看门狗 ===================== */
 /* IWDG：LSI ≈ 40 kHz，预分频 /64 → 625 Hz，重装 625 → 约 1 s（LSI 精度差，实际 0.5~1.5 s）。

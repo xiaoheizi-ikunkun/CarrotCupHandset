@@ -118,4 +118,24 @@ typedef enum
 #define HANDSET_KEY_GRIP_RELEASE_PORT   GPIOC
 #define HANDSET_KEY_GRIP_RELEASE_PIN    GPIO_PIN_15
 
+/* ===================== OLED（SSD1306 + GT20L16S1Y，软件 SPI） =====================
+ * 依据模块手册《8Pin 接口定义》：
+ *   CS1 = OLED 片选、CS2 = 字库芯片片选、FSO = 字库数据输出（模块→MCU）
+ *   CLK / MOS 两颗芯片共用；DC 只属于 OLED；VCC = 3.3 V
+ * 引脚分配（原 LED 脚改造）：
+ *   CLK=PB7(43)  MOS=PB8(45)  DC=PB9(46)  CS1=PB11(22)  CS2=PB0(18)  FSO=PA4(14,输入)
+ */
+#define HANDSET_OLED_CLK_PORT    GPIOB
+#define HANDSET_OLED_CLK_PIN     GPIO_PIN_7
+#define HANDSET_OLED_MOS_PORT    GPIOB
+#define HANDSET_OLED_MOS_PIN     GPIO_PIN_8
+#define HANDSET_OLED_DC_PORT     GPIOB
+#define HANDSET_OLED_DC_PIN      GPIO_PIN_9
+#define HANDSET_OLED_CS1_PORT    GPIOB
+#define HANDSET_OLED_CS1_PIN     GPIO_PIN_11
+#define HANDSET_OLED_CS2_PORT    GPIOB
+#define HANDSET_OLED_CS2_PIN     GPIO_PIN_0
+#define HANDSET_OLED_FSO_PORT    GPIOA
+#define HANDSET_OLED_FSO_PIN     GPIO_PIN_4
+
 #endif /* HANDSET_BOARD_H */

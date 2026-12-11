@@ -38,6 +38,10 @@
 #include "emergency_stop.h"
 #include "lora.h"
 #include "watchdog.h"
+#include "config.h"
+#include "oled_test.h"
+#include "oled_demo.h"
+#include "status_view.h"
 
 /* USER CODE END Includes */
 
@@ -108,8 +112,32 @@ int main(void)
   MX_USART2_UART_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+
+#if (HANDSET_USE_OLED != 0)
+  /* 【必须最先做】MX_GPIO_Init() 把 PA4 / PB0 / PB11 都配成了推挽输出并拉低：
+   *   PA4  = 字库的 FSO（模块的输出）→ MCU 输出拉低会和它直接对顶
+   *   PB0  = 字库 CS2、PB11 = OLED CS1 → 同时拉低 = 两颗芯片一起被选中
+   * 所以上电第一件事就是接管这批引脚：PA4 改回输入，两个片选释放。
+   * 放在 Joy_Init 之前，避免那 200 ms 静置标定期间一直对拉。 */
+  StatusView_Start();
+#endif
+
+#if (HANDSET_OLED_DEMO != 0)
+  /* 状态页轮播演示：模拟按键，循环展示所有状态 */
+  Handset_OledDemo_Run();      /* 不返回 */
+#endif
+
+#if (HANDSET_OLED_TEST != 0)
+  /* 台架自检固件：只跑 OLED / 字库测试，不初始化手柄外设（免得抢同一批引脚） */
+  Handset_OledTest_Run();      /* 不返回 */
+#endif
+
   Handset_Key_Init();
+
+#if (HANDSET_USE_OLED == 0)
+  /* 纯 LED 版本：照原样初始化 10 颗灯 */
   Handset_Led_Init();
+#endif
 
   /* 急停：PA8 双边沿中断 + 上拉（CubeMX 配的 RISING + NOPULL 在这里被纠正） */
   Handset_EmergencyStop_Init();
@@ -123,8 +151,11 @@ int main(void)
   /* 面板状态清零 */
   Handset_Panel_Control_Init();
 
-  /* B 线：状态→灯、状态→30 Hz 帧 */
+  /* B 线：状态→灯、状态→30 Hz 帧
+   * OLED 版不初始化 LED：那批引脚已经被屏和字库占了（OLED 的初始化在前面 USER CODE 2 开头） */
+#if (HANDSET_USE_OLED == 0)
   Handset_LedMap_Init();
+#endif
   Handset_FrameTx_Init();
 
   printf("\r\nhandset boot  proto V2.1 (16B, VER 0x03)\r\n");
@@ -163,11 +194,17 @@ int main(void)
       while (n > 0U)
       {
         Handset_Key_Scan1ms();
+#if (HANDSET_USE_OLED == 0)
         Handset_Led_Tick1ms_Update();
+#endif
         Handset_Joy_Update();
         Handset_EmergencyStop_Update();
         Handset_Panel_Control_Update();
+#if (HANDSET_USE_OLED != 0)
+        StatusView_Update1ms();
+#else
         Handset_LedMap_Update();
+#endif
         Handset_FrameTx_Update();
         n--;
       }
