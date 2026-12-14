@@ -44,4 +44,12 @@ void StatusView_Start(void);
  */
 void StatusView_Update1ms(void);
 
+/**
+ * @brief 立刻按当前状态画一帧（不等 250 ms 周期）
+ * @note  2026-12-14：正式固件必须在初始化完成后主动画一帧，
+ *        否则要等主循环第一次刷新，实测那一次常常画不出来（屏幕一直空）。
+ *        只能在按键/摇杆/面板初始化之后调用。
+ */
+void StatusView_DrawNow(void);
+
 #endif /* HANDSET_STATUS_VIEW_H */

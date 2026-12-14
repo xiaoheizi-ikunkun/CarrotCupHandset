@@ -36,11 +36,52 @@
 /** 128x64 / 8 = 1024 B 帧缓存 */
 static uint8_t s_fb[OLED_W * OLED_PAGES];
 
+/**
+ * @brief SPI 半周期延时（约 0.8 µs @72 MHz → 时钟 ≈ 500 kHz）
+ * @note  数字越大越慢；飞线 / 有下拉电阻的场合必须放慢
+ */
+#ifndef OLED_SPI_DELAY_UNITS
+#define OLED_SPI_DELAY_UNITS   12U
+#endif
+
+/** 上电到发第一条命令之间的等待（ms）；台架取数时可置 0 用忙等代替
+ *
+ * 2026-12-14 实测（手柄板，IP5306 → 5V → AMS1117 → 3V3）：
+ *   72 MHz 下忙等约 140 ms  -> 屏不亮
+ *   72 MHz 下 HAL_Delay(1000) -> 屏正常点亮
+ *   200 ms 也不够（演示版实测不亮）
+ * 说明这块板的 3V3 爬升 + 屏内部 POR 合计要几百毫秒，取 600 ms 留余量。
+ */
+#ifndef OLED_POWERON_DELAY_MS
+#define OLED_POWERON_DELAY_MS  1000U
+#endif
+
+static void Oled_SpiDelay(void)
+{
+    volatile uint8_t d = 0U;
+
+    while (d < OLED_SPI_DELAY_UNITS)
+    {
+        d = (uint8_t)(d + 1U);
+        __NOP();
+    }
+}
+
 /* ===================== 基础 SPI ===================== */
 
 /**
  * @brief 软件 SPI 写一个字节（MSB 先行，模式 0）
  * @note  调用者负责 CS/DC
+ */
+/**
+ * @brief 软件 SPI 写一个字节（MSB 先行，模式 0）
+ * @note  调用者负责 CS/DC
+ *
+ * 2026-12-14：原来一个 NOP 都没有，72 MHz 下实际约 4~5 MHz。
+ *   手柄板上屏是飞线/焊在 LED 焊盘上的，那些网络带 1K 下拉 + 较长走线，
+ *   上升沿被拉钝，5 MHz 下屏会收错位 —— 表现为"整屏不亮"。
+ *   裸寄存器版用 200 kHz 能正常点亮，证实是速度问题。
+ *   这里每个半周期插入若干空操作，把时钟降到约 500 kHz。
  */
 void Oled_SpiWrite(uint8_t b)
 {
@@ -60,7 +101,9 @@ void Oled_SpiWrite(uint8_t b)
         b = (uint8_t)(b << 1);
 
         CLK_H();
+        Oled_SpiDelay();
         CLK_L();
+        Oled_SpiDelay();
     }
 }
 
@@ -77,8 +120,10 @@ uint8_t Oled_SpiRead(void)
         v = (uint8_t)(v << 1);
 
         CLK_H();
+        Oled_SpiDelay();
         v |= FSO_R();
         CLK_L();
+        Oled_SpiDelay();
     }
 
     return v;
@@ -122,10 +167,15 @@ void Oled_Pins_Init(void)
     __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_GPIOB_CLK_ENABLE();
 
-    /* MOS / CLK / DC / CS1 / CS2 输出 */
+    /* MOS / CLK / DC / CS1 / CS2 输出
+     * 2026-12-14：裸寄存器版（输出 2 MHz）能点亮，HAL 版（50 MHz）不能，
+     * 所以这里做成可切换，默认先用 2 MHz 与裸机版对齐。 */
+#ifndef OLED_GPIO_SPEED
+#define OLED_GPIO_SPEED   GPIO_SPEED_FREQ_LOW
+#endif
     gpio.Mode  = GPIO_MODE_OUTPUT_PP;
     gpio.Pull  = GPIO_NOPULL;
-    gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+    gpio.Speed = OLED_GPIO_SPEED;
 
     gpio.Pin = HANDSET_OLED_CLK_PIN;
     HAL_GPIO_Init(HANDSET_OLED_CLK_PORT, &gpio);
@@ -158,6 +208,18 @@ void Oled_Pins_Init(void)
 
 void Oled_Init(void)
 {
+    /* 【必须先等电源稳定】
+     * SSD1306 要求 VDD/VCC 稳定之后才能接收初始化命令；本函数在 main 里紧接着
+     * 外设初始化就被调用（上电约 3~5 ms），此时 3V3 还在爬升、屏内部 POR 可能没完成，
+     * 早发的命令会被直接丢掉，表现就是"整屏不亮"。
+     * 2026-12-14 实测：面包板（屏一直通电）能亮，换到新板冷启动就不亮 —— 就是这一条。
+     * 注意：HAL_Delay 依赖 SysTick，若调用点早于 HAL_Init()（台架取数用），
+     *       把 OLED_POWERON_DELAY_MS 置 0，改用纯忙等。
+     */
+#if (OLED_POWERON_DELAY_MS > 0)
+    HAL_Delay((uint32_t)OLED_POWERON_DELAY_MS);
+#endif
+
     /* SSD1306 上电初始化（128x64，内部电荷泵） */
     Oled_Cmd(0xAEU);            /* display off */
 
@@ -178,6 +240,21 @@ void Oled_Init(void)
     Oled_Cmd(0xA6U);                    /* normal (not inverted) */
     Oled_Cmd(0x2EU);                    /* deactivate scroll */
     Oled_Cmd(0xAFU);                    /* display on */
+
+    /* 【加固：关键命令补发一遍】
+     * 2026-12-14 实测：同一份驱动、同一块屏，偶尔出现整屏左右镜像。
+     * 0xA1 与 0xA0 只差一个 bit —— 说明初始化命令偶发丢失（软件 SPI 余量小）。
+     * 这里把"丢了就会出明显症状"的几条命令再发一次：
+     *   0x8D 0x14 电荷泵（丢了屏不亮）  0xA1 段方向（丢了整屏镜像）
+     *   0xC8 COM 扫描（丢了上下颠倒）   0xDA 0x12 COM 引脚（丢了显示错位）
+     *   0x20 0x00 寻址模式（丢了画面花） 0xAF 显示开
+     */
+    Oled_Cmd(0x8DU); Oled_Cmd(0x14U);
+    Oled_Cmd(0x20U); Oled_Cmd(0x00U);
+    Oled_Cmd(0xA1U);
+    Oled_Cmd(0xC8U);
+    Oled_Cmd(0xDAU); Oled_Cmd(0x12U);
+    Oled_Cmd(0xAFU);
 
     Oled_Clear();
     Oled_Flush();
@@ -256,6 +333,11 @@ void Oled_SetInvert(uint8_t on)
     Oled_Cmd((on != 0U) ? 0xA7U : 0xA6U);
 }
 
+void Oled_SetEntireOn(uint8_t on)
+{
+    Oled_Cmd((on != 0U) ? 0xA5U : 0xA4U);
+}
+
 void Oled_Cs2(uint8_t high)
 {
     if (high != 0U)
@@ -299,6 +381,26 @@ static const OledGlyph5x7_t s_font5x7[] =
     { 'O', { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
     { '@', { 0x0E, 0x11, 0x17, 0x15, 0x17, 0x10, 0x0E } },
     { ':', { 0x00, 0x04, 0x04, 0x00, 0x04, 0x04, 0x00 } },
+    /* 2026-12-14 补齐：原来只有 0-9 A-F N O @ : 空格，
+     * 显示 "COL:" 时 L 查不到会退回空格（被"吞"），台架调试时踩到。 */
+    { 'G', { 0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0E } },
+    { 'H', { 0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 } },
+    { 'I', { 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x1F } },
+    { 'J', { 0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C } },
+    { 'K', { 0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11 } },
+    { 'L', { 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F } },
+    { 'M', { 0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11 } },
+    { 'P', { 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10 } },
+    { 'Q', { 0x0E, 0x11, 0x11, 0x11, 0x15, 0x0E, 0x01 } },
+    { 'R', { 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11 } },
+    { 'S', { 0x0E, 0x11, 0x10, 0x0E, 0x01, 0x11, 0x0E } },
+    { 'T', { 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04 } },
+    { 'U', { 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
+    { 'V', { 0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04 } },
+    { 'W', { 0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11 } },
+    { 'X', { 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11 } },
+    { 'Y', { 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04 } },
+    { 'Z', { 0x1F, 0x10, 0x08, 0x04, 0x02, 0x01, 0x1F } },
     { ' ', { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } },
 };
 
@@ -344,7 +446,10 @@ void Oled_Text5x7Scale(int16_t x, int16_t y, const char *s, uint8_t scale)
         {
             for (col = 0U; col < 5U; col++)
             {
-                if ((g[row] & (uint8_t)(1U << col)) == 0U)
+                /* 字模表的位序是 **bit4 = 最左**（列 0），bit0 = 最右（列 4）。
+                 * 2026-12-14 修：原来按 bit0 = 最左 取，导致 5x7 小字整体左右镜像
+                 * （汉字走 16x16 字库，不受影响，所以只有小字那几行看起来是反的）。 */
+                if ((g[row] & (uint8_t)(1U << (4U - col))) == 0U)
                 {
                     continue;
                 }

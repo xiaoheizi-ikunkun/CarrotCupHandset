@@ -21,12 +21,27 @@
 
 #include "status_view.h"
 
+/** 台架调试：StatusView_Update1ms 被调用的次数（>0 且递增说明主循环在跑） */
+static volatile uint32_t s_upd_cnt;
+
+/* 候选闪烁用的状态（status_view 内部） */
+static uint8_t g_cand_has;
+static uint8_t g_cand_src;
+static uint8_t g_cand_val;
+static uint8_t g_cand_phase;
+
+/** 台架诊断开关：1 = StatusView_Draw() 直接返回，不画屏 */
+#ifndef HANDSET_STATUS_DRAW_OFF
+#define HANDSET_STATUS_DRAW_OFF   0
+#endif
+
 #include "main.h"
 
 #include "arm_mirror.h"
 #include "config.h"
 #include "emergency_stop.h"
 #include "handset_state.h"
+#include "key.h"
 #include "lora.h"
 #include "oled.h"
 #include "panel_control.h"
@@ -50,11 +65,17 @@ static const uint8_t kTxtBase[]    = { 0xB5U, 0xD7U, 0xD7U, 0xF9U, 0x00U };     
 static const uint8_t kTxtLowArm[]  = { 0xCFU, 0xC2U, 0xB1U, 0xDBU, 0x00U };                  /* 下臂 */
 static const uint8_t kTxtUpArm[]   = { 0xC9U, 0xCFU, 0xB1U, 0xDBU, 0x00U };                  /* 上臂 */
 
+#if (HANDSET_VIEW_KEYS == 0)
 static const uint8_t kTxtLink[]    = { 0xC1U, 0xB4U, 0xC2U, 0xB7U, 0x00U };                  /* 链路 */
+#endif
+#if (HANDSET_VIEW_KEYS == 0)
 static const uint8_t kTxtBroken[]  = { 0xB6U, 0xCFU, 0x00U };                                /* 断 */
+#endif
 
 static const uint8_t kColon[]      = { (uint8_t)':', 0x00U };
+#if (HANDSET_VIEW_KEYS == 0)
 static const uint8_t kAsciiOk[]    = { 'O', 'K', 0x00U };
+#endif
 
 /* ---------------- 查表 ---------------- */
 static const uint8_t *const kModeTxt[5] =
@@ -134,6 +155,12 @@ static void StatusView_DrawJoint(int16_t x, int16_t y, uint8_t idx, uint16_t pul
 
 void StatusView_Draw(const StatusView_State_t *st)
 {
+#if (HANDSET_STATUS_DRAW_OFF != 0)
+    /* 台架诊断：置 1 时不画屏，用来判断"画屏这一步是否触发异常" */
+    (void)st;
+    return;
+#endif
+
     char    buf[6];
     uint8_t m;
     uint8_t s;
@@ -153,6 +180,37 @@ void StatusView_Draw(const StatusView_State_t *st)
     t = (st->terrain < (uint8_t)HANDSET_TERRAIN_NUM) ? st->terrain : 0U;
     s = (st->single  <= 3U)                          ? st->single  : 0U;
 
+    /* 【候选值闪烁】2026-12-14：
+     * 模式/地形键只是"选候选"，要长按 OK 才提交。没有候选显示时，
+     * 按了键屏幕上一点反应都没有，用起来就像"按键坏了"。
+     * 这里让候选值每 250 ms 交替显示 —— 闪起来就说明候选变了。 */
+    {
+        static uint8_t s_blink = 0U;
+        uint8_t csrc = 0U;
+        uint8_t cval = 0U;
+
+        s_blink ^= 1U;
+
+        /* 注意顺序：必须先取候选，再保存 —— 2026-12-14 这里写反过，
+         * 取到的是未初始化的旧值，导致闪烁逻辑永远不成立。 */
+        g_cand_has   = Handset_Panel_GetCandidate(&csrc, &cval) ? 1U : 0U;
+        g_cand_src   = csrc;
+        g_cand_val   = cval;
+        g_cand_phase = s_blink;   /* 1 = 亮相，0 = 暗相（暗相不画字，看起来在闪） */
+
+        if (g_cand_has != 0U)
+        {
+            if ((csrc == (uint8_t)CANDIDATE_SOURCE_MODE) && (cval < (uint8_t)HANDSET_MODE_NUM))
+            {
+                m = cval;
+            }
+            else if ((csrc == (uint8_t)CANDIDATE_SOURCE_TERRAIN) && (cval < (uint8_t)HANDSET_TERRAIN_NUM))
+            {
+                t = cval;
+            }
+        }
+    }
+
     /* 调试模式（臂调试/底盘调试）显示四个关节脉宽；其他模式显示普通状态页 */
     dbg = ((m == 3U) || (m == 4U)) ? 1U : 0U;
 
@@ -164,7 +222,13 @@ void StatusView_Draw(const StatusView_State_t *st)
 
     Oled_TextGb(x, 0, kTxtMode, 1U);
     Oled_TextGb((int16_t)(x + 32), 0, kColon, 1U);
-    Oled_TextGb((int16_t)(x + 40), 0, kModeTxt[m], 1U);
+
+    /* 候选闪烁：暗相不画字（黑底 = 灭），亮相才画候选值 */
+    if (!((g_cand_has != 0U) && (g_cand_src == (uint8_t)CANDIDATE_SOURCE_MODE) &&
+          (g_cand_phase == 0U)))
+    {
+        Oled_TextGb((int16_t)(x + 40), 0, kModeTxt[m], 1U);
+    }
 
     if (dbg != 0U)
     {
@@ -190,7 +254,12 @@ void StatusView_Draw(const StatusView_State_t *st)
         /* ---- 普通页：第 2 行 = 地形 + 槽位 ---- */
         Oled_TextGb(0, 16, kTxtTerrain, 1U);
         Oled_TextGb(32, 16, kColon, 1U);
-        Oled_TextGb(40, 16, (t == 0U) ? kTxtFlat : kTxtBump, 1U);
+
+        if (!((g_cand_has != 0U) && (g_cand_src == (uint8_t)CANDIDATE_SOURCE_TERRAIN) &&
+              (g_cand_phase == 0U)))
+        {
+            Oled_TextGb(40, 16, (t == 0U) ? kTxtFlat : kTxtBump, 1U);
+        }
 
         Oled_TextGb(76, 16, kTxtSlot, 1U);
         Oled_TextGb(92, 16, kColon, 1U);
@@ -224,6 +293,70 @@ void StatusView_Draw(const StatusView_State_t *st)
             Oled_TextGb(88, 32, (const uint8_t *)buf, 1U);
         }
 
+#if (HANDSET_VIEW_KEYS == 2)
+        {
+            uint16_t raw;
+            uint16_t colbits;
+            uint32_t dw;
+
+            HAL_GPIO_WritePin(GPIOB,
+                              GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15,
+                              GPIO_PIN_RESET);
+
+            for (dw = 0U; dw < 200U; dw++)
+            {
+                __NOP();
+            }
+
+            raw = (uint16_t)GPIOB->IDR;
+
+            HAL_GPIO_WritePin(GPIOB,
+                              GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15,
+                              GPIO_PIN_SET);
+
+            colbits = (uint16_t)(~raw & (uint16_t)(GPIO_PIN_3 | GPIO_PIN_4 |
+                                                   GPIO_PIN_5 | GPIO_PIN_6));
+
+            Oled_Text5x7(0, 52, "K:");
+
+            colbits = 0U;
+            {
+                uint8_t kk;
+
+                for (kk = 0U; kk < 16U; kk++)
+                {
+                    if (Handset_Key_IsDown(kk) != 0U)
+                    {
+                        colbits = (uint16_t)(colbits | (uint16_t)(1U << kk));
+                    }
+                }
+            }
+
+            Oled_Hex4(16, 52, (uint32_t)g_key_debug_last);
+
+            /* 直接把 GPIOB->CRH 的 bit16~31（也就是 PB12~PB15 的 4 个配置位）印出来：
+             * 0x6666 = 四行都配成开漏输出；0x4444 = 还是浮空输入（那就是没配成功） */
+            Oled_Text5x7(64, 52, "M:");
+            Oled_Hex4(76, 52, (uint32_t)g_key_debug_bits);
+        }
+#elif (HANDSET_VIEW_KEYS == 1)
+        /* ---- 台架调试：第 4 行改成显示"按键位图"（16 位按下的键） ---- */
+        {
+            uint16_t kmask = 0U;
+            uint8_t  kidx;
+
+            for (kidx = 0U; kidx < 16U; kidx++)
+            {
+                if (Handset_Key_IsDown(kidx) != 0U)
+                {
+                    kmask = (uint16_t)(kmask | (uint16_t)(1U << kidx));
+                }
+            }
+
+            Oled_Text5x7(0, 52, "KEY:");
+            Oled_Hex4(28, 52, kmask);
+        }
+#else
         /* ---- 第 4 行 = 链路（居中） ---- */
         w = (int16_t)(StatusView_Width(kTxtLink) + StatusView_Width(kColon) +
                       StatusView_Width((st->link_ok != 0U) ? kAsciiOk : kTxtBroken));
@@ -231,7 +364,16 @@ void StatusView_Draw(const StatusView_State_t *st)
 
         Oled_TextGb(x, 48, kTxtLink, 1U);
         Oled_TextGb((int16_t)(x + 32), 48, kColon, 1U);
-        Oled_TextGb((int16_t)(x + 40), 48, (st->link_ok != 0U) ? kAsciiOk : kTxtBroken, 1U);
+
+        if (st->link_ok == 2U)
+        {
+            Oled_Text5x7((int16_t)(x + 40), 51, "--");   /* 预热中 */
+        }
+        else
+        {
+            Oled_TextGb((int16_t)(x + 40), 48, (st->link_ok != 0U) ? kAsciiOk : kTxtBroken, 1U);
+        }
+#endif
     }
 
     /* ---- 急停：整屏反白 ---- */
@@ -260,7 +402,8 @@ static void StatusView_DrawCurrent(void)
     st.slot_num  = (uint8_t)HANDSET_SLOT_NUM;
     st.single    = (single < 4U) ? (uint8_t)(single + 1U) : 0U;
     st.estop     = Handset_EmergencyStop_IsLatched();
-    st.link_ok   = Handset_Lora_IsReady();
+    /* 0 = 断，1 = OK，2 = 预热中（显示为 "--"，避免上电时误报"断"） */
+    st.link_ok   = (Handset_Lora_IsWarmingUp() != 0U) ? 2U : Handset_Lora_IsReady();
     st.frame_cnt = 0U;
 
     for (i = 0U; i < 4U; i++)
@@ -276,15 +419,30 @@ void StatusView_Start(void)
     Oled_Pins_Init();
     Oled_Init();
 
+    /* 上电立刻全亮 300 ms：给一个"屏活了"的明确反馈，
+     * 否则要等主循环里 250 ms 后第一次 StatusView_Draw 才知道屏好没好。 */
+    Oled_Fill(0xFFU);
+    Oled_Flush();
+    HAL_Delay(300U);
+    Oled_Clear();
+    Oled_Flush();
+
     ArmMirror_Reset();
 
     s_div10 = 0U;
     s_ms    = 0U;
 }
 
+void StatusView_DrawNow(void)
+{
+    StatusView_DrawCurrent();
+}
+
 void StatusView_Update1ms(void)
 {
     uint8_t hi;
+
+    s_upd_cnt++;
 
     s_div10++;
 
@@ -302,7 +460,7 @@ void StatusView_Update1ms(void)
 
     s_ms++;
 
-    if (s_ms >= 250U)                   /* 250 ms：刷一次屏 */
+    if (s_ms >= 150U)                   /* 150 ms：刷一次屏（约 6.7 Hz，按键反馈更跟手） */
     {
         s_ms = 0U;
         StatusView_DrawCurrent();

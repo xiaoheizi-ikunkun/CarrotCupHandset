@@ -72,6 +72,9 @@ void Oled_Cs2(uint8_t high);
 /** 整屏反白：on=1 反白（急停用） */
 void Oled_SetInvert(uint8_t on);
 
+/** 整屏强制点亮/恢复：on=1 全部像素亮（0xA5，不看显存）；on=0 回到显存内容（0xA4） */
+void Oled_SetEntireOn(uint8_t on);
+
 /* ===== 走字库芯片的画字接口（地址换算见 fontchip.h） ===== */
 
 /** 画一个 ASCII 字符（8x16） */

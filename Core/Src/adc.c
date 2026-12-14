@@ -45,7 +45,11 @@ void MX_ADC1_Init(void)
   */
   hadc1.Instance = ADC1;
   hadc1.Init.ScanConvMode = ADC_SCAN_ENABLE;
-  hadc1.Init.ContinuousConvMode = ENABLE;
+  /* 2026-12-14 手动改动（不是 CubeMX 生成的）：
+   * 原来这里是 ENABLE（连续转换 + DMA 常驻搬运）。实测"ADC 一启动，OLED 连写屏都失效"，
+   * 改用"软件触发单次扫描 + 轮询"（见 joy.c），必须置 DISABLE，
+   * 否则每次 HAL_ADC_Start 后转换一直在跑，轮询会和序列错位、反复读到同一通道。 */
+  hadc1.Init.ContinuousConvMode = DISABLE;
   hadc1.Init.DiscontinuousConvMode = DISABLE;
   hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;
   hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;

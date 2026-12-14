@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file    oled_demo.c
  * @brief   OLED 状态页轮播演示（含机械臂脉宽镜像 + 动作分段回放）
  * @owner   B 线
@@ -89,6 +89,14 @@ void Handset_OledDemo_Run(void)
 
     Oled_Pins_Init();
     Oled_Init();
+
+    /* 上电立刻给一个"全屏点亮"的反馈（400 ms），
+     * 否则要等第 1 屏（1 s 上电等待 + 1.8 s 停留）才看得出屏是不是好的。 */
+    Oled_Fill(0xFFU);
+    Oled_Flush();
+    HAL_Delay(400U);
+    Oled_Clear();
+    Oled_Flush();
 
     ArmMirror_Reset();
 
