@@ -121,7 +121,10 @@ int main(void)
   Handset_Lora_Init();
 
   /* 摇杆初始化：内部会阻塞约 200 ms 做静置校准 */
+  /* 与 oled 分支一致：开关关掉时不初始化 */
+#if (HANDSET_USE_JOY != 0)
   Handset_Joy_Init();
+#endif
 
   /* 面板状态清零 */
   Handset_Panel_Control_Init();
@@ -167,7 +170,9 @@ int main(void)
       {
         Handset_Key_Scan1ms();
         Handset_Led_Tick1ms_Update();
+#if (HANDSET_USE_JOY != 0)
         Handset_Joy_Update();
+#endif
         Handset_EmergencyStop_Update();
         Handset_Panel_Control_Update();
         Handset_LedMap_Update();
@@ -201,7 +206,20 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL9;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
-    Error_Handler();
+    /* 【兜底】HSE（外部 8 MHz 晶振）没起振：退回内部 HSI 按 64 MHz 跑。
+     * 2026-12-14：与 oled 分支同步。 */
+    RCC_OscInitStruct.OscillatorType      = RCC_OSCILLATORTYPE_HSI;
+    RCC_OscInitStruct.HSEState            = RCC_HSE_OFF;
+    RCC_OscInitStruct.HSIState            = RCC_HSI_ON;
+    RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+    RCC_OscInitStruct.PLL.PLLState        = RCC_PLL_ON;
+    RCC_OscInitStruct.PLL.PLLSource       = RCC_PLLSOURCE_HSI_DIV2;
+    RCC_OscInitStruct.PLL.PLLMUL          = RCC_PLL_MUL16;   /* 8 MHz / 2 * 16 = 64 MHz */
+
+    if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+    {
+      Error_Handler();
+    }
   }
 
   /** Initializes the CPU, AHB and APB buses clocks

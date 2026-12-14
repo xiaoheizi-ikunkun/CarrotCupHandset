@@ -89,6 +89,9 @@ void Handset_Lora_Init(void);
  * @return 1 = 可以发，0 = 忙 / 预热未结束
  * @note  AUX 低 = 空闲【手册 p10 表6】
  */
+/** 是否还在上电预热期（此时"链路"应显示未知，而不是断） */
+uint8_t Handset_Lora_IsWarmingUp(void);
+
 uint8_t Handset_Lora_IsReady(void);
 
 /**

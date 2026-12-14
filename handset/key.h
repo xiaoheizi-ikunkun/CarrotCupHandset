@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file    key.h
  * @brief   4x4 按键矩阵：扫描、消抖、事件队列。
  * @owner   电控B
@@ -10,6 +10,9 @@
 #include <stdint.h>
 
 /** 初始化行线（开漏输出，空闲释放） */
+extern volatile uint8_t g_key_debug_last;
+extern volatile uint16_t g_key_debug_bits;
+
 void Handset_Key_Init(void);
 
 /** 1 ms 调一次：扫描 + 消抖 + 产生按键事件 */

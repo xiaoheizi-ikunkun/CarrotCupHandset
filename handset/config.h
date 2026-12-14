@@ -24,13 +24,15 @@
 #define HANDSET_CRC_END              14U     ///< CRC 覆盖终点（seq）
 
 /* ===================== 固件形态标记 =====================
- * 1 = 纯 LED 版（本分支 led-slot）：12 颗灯 + 2 颗槽位灯(PA2/PA3)，无 USART2
- * 0 = 其他形态（OLED 版在 oled 分支上另有实现，不要在这里改）
- * 仅用于阅读代码时快速分辨；改动行为请改具体模块。 */
+ * 1 =  纯 LED 版（master）：12 颗灯 + 2 颗槽位灯(PA2/PA3)，无 USART2；
+ *      对外的协议/按键/摇杆/看门狗行为与 oled 分支保持一致。 */
 #define HANDSET_BOARD_LED_ONLY      1U
 
 /* ===================== 时基 ===================== */
-#define HANDSET_FRAME_HZ             30U     ///< 发送频率
+/* LoRa 空口 18.2 kbps（LEVEL=5）时，一帧 16 字节连前导/收发切换约占 20~30 ms，
+ * 30 Hz（33 ms）会撞上限丢帧（实测主控收到间隔 421 ms 的整段丢失）。
+ * 降到 20 Hz（50 ms）留出余量。2026-12-11 按电控要求调整。 */
+#define HANDSET_FRAME_HZ             20U     ///< 发送频率
 #define HANDSET_TICK_HZ              1000U   ///< SysTick 1 ms
 #define HANDSET_MILLISECONDS_PER_SECOND 1000U  ///< 一秒有多少毫秒（毫秒↔节拍换算用）
 
@@ -53,23 +55,125 @@
  *        比赛自动(1) / 比赛手动(2)               → 静默（每次 printf 约阻塞 1.7 ms）
  *      所以同一个固件既能调试又能比赛，赛前不用重新烧录。
  *   判断逻辑在 panel_control.c 的 Handset_Panel_LogOn()。 */
-/* 【纯 LED 版】PA2/PA3 已改作槽位灯，没有调试串口了，printf 必须关掉：
- *   - 关掉后 panel_control / led_map 里的 printf 整段不参与编译
- *   - 需要串口日志时请切到 oled 分支，或临时改回 USART2（见 board.h 头注释） */
 #define HANDSET_DEBUG_KEY_PRINT         0
 
 #define HANDSET_OK_LONG_MS           300U    ///< OK 长按提交
 #define HANDSET_KEY_DEBOUNCE_MS      10U     ///< 按键消抖（连续稳定 10 ms 才认）
 
+/* ===================== OLED 状态页（正式版开关） =====================
+ * 0 = 纯 LED 版本（默认，原样不动）
+ * 1 = OLED 版本：不初始化 LED（引脚被屏占用），改画状态页
+ * 命令行覆盖：-DHANDSET_USE_OLED=1
+ */
+#ifndef HANDSET_USE_OLED
+#define HANDSET_USE_OLED             0
+#endif
+
 /* ===================== 硬件差异 ===================== */
 #define HANDSET_MATRIX_HAS_DIODES    0U      ///< 1 = 矩阵已焊 1N4148W；0 = 未焊，按"3 键即丢"兜底
+
+/* ===================== OLED 台架自检 =====================
+ * 1 = 编译成「OLED 自检固件」：上电只跑屏 + 字库测试，不跑手柄逻辑（不初始化 LED/按键/LoRa）
+ * 0 = 正常手柄固件（默认）
+ * 台架上验证屏和字库时用 1；正式固件必须 0。
+ * 可以在命令行覆盖：-DHANDSET_OLED_TEST=1
+ */
+#ifndef HANDSET_OLED_TEST
+#define HANDSET_OLED_TEST            0
+#endif
+
+/* ===================== OLED 状态页轮播演示 =====================
+ * 1 = 编译成「状态页轮播固件」：上电自动循环展示所有状态（模拟按键效果）
+ * 0 = 正常固件
+ * 命令行覆盖：-DHANDSET_OLED_DEMO=1
+ */
+#ifndef HANDSET_OLED_DEMO
+#define HANDSET_OLED_DEMO            0
+#endif
 
 /* ===================== 看门狗 ===================== */
 /* IWDG：LSI ≈ 40 kHz，预分频 /64 → 625 Hz，重装 625 → 约 1 s（LSI 精度差，实际 0.5~1.5 s）。
  * 一旦启动无法关闭，只能复位；调试时要靠 DBGMCU 的 IWDG freeze 才不会被断点复位，
  * 本工程的 Handset_Watchdog_Init() 已经写了这一位。
  * 台架调试嫌它碍事就把这个宏改 0。 */
+/* 2026-12-14：默认开启（整机验收版）。
+ * 台架阶段嫌它碍事，可在构建时用 -DHANDSET_USE_IWDG=0 临时关掉。 */
+#ifndef HANDSET_USE_IWDG
 #define HANDSET_USE_IWDG             1U
+#endif
+
+/* ===================== 摇杆（ADC+DMA）开关 =====================
+ * 0 = 完全不启动 ADC/DMA（摇杆读数恒为 0）
+ * 台架排查用：2026-12-14 发现"ADC 一启动，OLED 连写屏都失效"，
+ * 先关掉摇杆把显示和按键跑通，摇杆另行修复。
+ */
+#ifndef HANDSET_USE_JOY
+#define HANDSET_USE_JOY              1U
+#endif
+
+/* ===================== 发帧开关 =====================
+ * 0 = 完全不发帧（不初始化 FrameTx、不调 Update）
+ * 台架排查用：隔离 LoRa 发送对显示/电源的影响
+ */
+#ifndef HANDSET_USE_FRAMETX
+#define HANDSET_USE_FRAMETX          1U
+#endif
+
+/* ===================== 按键扫描开关 =====================
+ * 0 = 完全不扫按键（不配行/列、不驱动行线）
+ * 台架排查用：怀疑按键矩阵有对地短路，扫键时灌电流导致电源塌陷复位
+ */
+#ifndef HANDSET_USE_KEY
+#define HANDSET_USE_KEY              1U
+#endif
+
+/* ===================== 空主循环开关 =====================
+ * 1 = 主循环只跑节拍、不调任何业务函数（急停/面板/状态页全停）
+ * 台架排查用：确认"闪"是不是主循环体里某个函数引起的
+ */
+#ifndef HANDSET_LOOP_MIN
+#define HANDSET_LOOP_MIN             0
+#endif
+
+/* ===================== 主循环分级开关 =====================
+ * 只控制**循环体里的调用**，不影响初始化（初始化始终全跑）。
+ *   0 = 不调任何业务函数
+ *   1 = +按键扫描
+ *   2 = +摇杆更新
+ *   3 = +急停/面板
+ *   4 = +状态页刷新
+ *   5 = +发帧（= 完整固件）
+ */
+#ifndef HANDSET_LOOP_STEP
+#define HANDSET_LOOP_STEP            5
+#endif
+
+/* ===================== 最小启动自检 =====================
+ * 1 = 只闪 PC13 板载 LED，不初始化任何外设（用来判断"芯片有没有在跑我们的代码"）
+ * 0 = 正常固件
+ * 命令行覆盖：-DHANDSET_BRINGUP_BLINK=1
+ */
+#ifndef HANDSET_BRINGUP_BLINK
+#define HANDSET_BRINGUP_BLINK        0
+#endif
+
+/* ===================== 裸寄存器 OLED 自检 =====================
+ * 1 = main 第一句就跑裸寄存器点屏（不配时钟、不用 HAL、不用 SysTick），跑完整屏全亮
+ * 0 = 正常固件
+ * 命令行覆盖：-DHANDSET_BAREMETAL_TEST=1
+ */
+#ifndef HANDSET_BAREMETAL_TEST
+#define HANDSET_BAREMETAL_TEST       0
+#endif
+
+/* ===================== 正式驱动"最小化"取数 =====================
+ * 1 = 在 HAL_Init / 时钟配置之前，用正式 OLED 驱动点全屏（跑 8 MHz HSI）
+ *     用来判断"驱动本身"和"前面的初始化链"到底是谁的问题
+ * 0 = 正常固件
+ */
+#ifndef HANDSET_OLED_FIRST_TEST
+#define HANDSET_OLED_FIRST_TEST      0
+#endif
 #define HANDSET_IWDG_RELOAD          625U    ///< 重装值（625 Hz 下 ≈ 1 s）
 
 /* ===================== 键号 = 矩阵位 =====================
@@ -130,3 +234,8 @@ typedef enum
 #define HANDSET_SINGLE_CTRL_3        3U   ///< 右杆上下只驱动上臂 J3
 
 #endif /* HANDSET_CFG_H */
+
+/* 串口日志开关：0 = 不打印任何调试信息 */
+#ifndef HANDSET_USE_LOG
+#define HANDSET_USE_LOG              0U
+#endif

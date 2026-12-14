@@ -87,6 +87,14 @@ void Handset_Lora_Init(void)
     s_boot_ms    = Handset_GetTickMs();
 }
 
+uint8_t Handset_Lora_IsWarmingUp(void)
+{
+    /* 预热期：模块还没起来。这段时间"链路断"是正常现象，
+     * 界面应显示"未知"而不是"断"，否则每次上电都像故障。 */
+    return ((s_warmed == 0U) &&
+            ((Handset_GetTickMs() - s_boot_ms) < LORA_WARMUP_MS)) ? 1U : 0U;
+}
+
 uint8_t Handset_Lora_IsReady(void)
 {
     /* 1. 预热期：模块还没起来，直接判忙 */

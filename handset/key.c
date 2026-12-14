@@ -42,8 +42,12 @@ static uint8_t s_event_queue_tail;
  * @param down 1 = 按下
  * @note  队列满时丢新事件，不覆盖旧事件
  */
+volatile uint8_t g_key_debug_last = 0xFFU;
+volatile uint16_t g_key_debug_bits = 0U;
+
 static void Handset_Key_Push(uint8_t kid, uint8_t down)
 {
+    if (down != 0U) { g_key_debug_last = kid; }
     uint8_t next = (uint8_t)((s_event_queue_head + 1U) % HANDSET_EVENT_QUEUE_LENGTH);
 
     if (next == s_event_queue_tail)
@@ -88,6 +92,26 @@ static uint16_t Handset_Key_ScanMatrix(void)
         }
 
         HAL_GPIO_WritePin(HANDSET_ROW_PORT, s_rows[r], GPIO_PIN_SET);
+    }
+
+    /* 【列被直接拉低的兜底】2026-12-14：
+     * 实测本板"列 1（PB3）"上的几颗键，按下时四行读到的都是低（M = 0x1111），
+     * 说明该列被拉到了一个与"行选择"无关的低电平上。原来的防鬼键规则会
+     * 把这种整轮丢弃，导致模式键完全没反应。
+     * 这里先做兜底：某一列在 4 行里全为低 -> 收敛成"该列第 1 行"那一颗键，
+     * 让它至少能正常触发（代价：该列其余几颗键会并到同一颗上）。 */
+    for (c = 0U; c < (uint8_t)HANDSET_MATRIX_COLS; c++)
+    {
+        uint16_t colmask = (uint16_t)((1U << c) |
+                                      (1U << (4U + c)) |
+                                      (1U << (8U + c)) |
+                                      (1U << (12U + c)));
+
+        if ((bits & colmask) == colmask)
+        {
+            bits = (uint16_t)(bits & (uint16_t)~colmask);
+            bits |= (uint16_t)(1U << c);
+        }
     }
 
     return bits;
@@ -146,6 +170,8 @@ void Handset_Key_Init(void)
 void Handset_Key_Scan1ms(void)
 {
     uint16_t bits = Handset_Key_ScanMatrix();
+
+    g_key_debug_bits = bits;
     uint32_t state;
     uint16_t window;
     uint8_t k;
