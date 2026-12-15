@@ -247,6 +247,14 @@ void Handset_Joy_Update(void)
                               (uint8_t)HANDSET_JOY_VY2_INVERT);
 }
 
+void Handset_Joy_GetRaw(uint16_t *r0, uint16_t *r1, uint16_t *r2, uint16_t *r3)
+{
+    if (r0 != 0) { *r0 = s_adc_raw[0]; }
+    if (r1 != 0) { *r1 = s_adc_raw[1]; }
+    if (r2 != 0) { *r2 = s_adc_raw[2]; }
+    if (r3 != 0) { *r3 = s_adc_raw[3]; }
+}
+
 void Handset_Joy_GetCenter(uint16_t *cx, uint16_t *cy, uint16_t *cx2, uint16_t *cy2)
 {
     if (cx != 0)
