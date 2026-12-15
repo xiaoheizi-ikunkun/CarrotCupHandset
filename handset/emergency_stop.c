@@ -200,15 +200,13 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
         return;
     }
 
-    /* 只在下降沿（按下）时快锁；上升沿交给 Update() 处理 */
-    if (EmergencyStop_RawPressed() != 0U)
+    /* 任何边沿（按下/松开）都说明按键被动过：只要没锁存、也不是解锁后等松开，
+     * 就锁存。原来只在“中断回来时还按着”才锁，极短的按下会被漏掉
+     * （中断执行时按键已松开 → RawPressed()==0 → 不锁）。 */
+    if ((s_latched == 0U) && (s_wait_release == 0U))
     {
-        if ((s_latched == 0U) && (s_wait_release == 0U))
-        {
-            s_latched = 1U;
-            s_armed   = 0U;
-        }
-
+        s_latched = 1U;
+        s_armed   = 0U;
         EmergencyStop_Apply();
     }
 }
