@@ -210,30 +210,82 @@ int main(void)
       /* 归一化 */
       v = (int32_t)g_handset_state.vx; k = 0U;
       if (v < 0) { sb[k++] = '-'; v = -v; }
-      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
-      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
-      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      if (v >= 100)
+      {
+        sb[k++] = (char)('0' + (v / 100));
+        sb[k++] = (char)('0' + ((v / 10) % 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else if (v >= 10)
+      {
+        sb[k++] = (char)('0' + (v / 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else
+      {
+        sb[k++] = (char)('0' + v);
+      }
+      sb[k] = '\0';
       Oled_Text5x7(0, 0, "VX");   Oled_Text5x7(20, 0, sb);
 
       v = (int32_t)g_handset_state.vy; k = 0U;
       if (v < 0) { sb[k++] = '-'; v = -v; }
-      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
-      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
-      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      if (v >= 100)
+      {
+        sb[k++] = (char)('0' + (v / 100));
+        sb[k++] = (char)('0' + ((v / 10) % 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else if (v >= 10)
+      {
+        sb[k++] = (char)('0' + (v / 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else
+      {
+        sb[k++] = (char)('0' + v);
+      }
+      sb[k] = '\0';
       Oled_Text5x7(64, 0, "VY");  Oled_Text5x7(84, 0, sb);
 
       v = (int32_t)g_handset_state.vx2; k = 0U;
       if (v < 0) { sb[k++] = '-'; v = -v; }
-      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
-      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
-      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      if (v >= 100)
+      {
+        sb[k++] = (char)('0' + (v / 100));
+        sb[k++] = (char)('0' + ((v / 10) % 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else if (v >= 10)
+      {
+        sb[k++] = (char)('0' + (v / 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else
+      {
+        sb[k++] = (char)('0' + v);
+      }
+      sb[k] = '\0';
       Oled_Text5x7(0, 8, "VX2");  Oled_Text5x7(28, 8, sb);
 
       v = (int32_t)g_handset_state.vy2; k = 0U;
       if (v < 0) { sb[k++] = '-'; v = -v; }
-      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
-      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
-      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      if (v >= 100)
+      {
+        sb[k++] = (char)('0' + (v / 100));
+        sb[k++] = (char)('0' + ((v / 10) % 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else if (v >= 10)
+      {
+        sb[k++] = (char)('0' + (v / 10));
+        sb[k++] = (char)('0' + (v % 10));
+      }
+      else
+      {
+        sb[k++] = (char)('0' + v);
+      }
+      sb[k] = '\0';
       Oled_Text5x7(64, 8, "VY2"); Oled_Text5x7(92, 8, sb);
 
       /* 原始 ADC / 中心 */
