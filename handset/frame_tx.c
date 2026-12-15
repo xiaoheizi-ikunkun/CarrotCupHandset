@@ -40,6 +40,9 @@
 
 static uint8_t  s_seq;          /**< 帧序号，每帧 +1，0~255 回绕 */
 static uint32_t s_budget_us;    /**< 发帧预算累加器 */
+/** 上次模块忙、推迟发帧的时刻（ms） */
+static uint32_t s_retry_tick;
+
 static uint8_t  s_hold[4];      /**< btn_low 低 4 位的保持帧计数 */
 static uint8_t  s_hold_high[2]; /**< btn_high bit6 / bit7 的保持帧计数 */
 static uint8_t  s_prev_estop;   /**< 上一拍的急停电平，用于取上升沿 */
@@ -189,6 +192,11 @@ static void FrameTx_Send(void)
     (void)Handset_Lora_Send(buf, (uint16_t)HANDSET_FRAME_LEN);
 }
 
+uint32_t Handset_FrameTx_GetRetryTick(void)
+{
+    return s_retry_tick;
+}
+
 void Handset_FrameTx_Init(void)
 {
     uint8_t b;
@@ -197,6 +205,7 @@ void Handset_FrameTx_Init(void)
     s_budget_us  = 0U;
     s_prev_estop = 0U;
     s_urgent     = 0U;
+    s_retry_tick = 0U;
 
     for (b = 0U; b < 4U; b++)
     {
@@ -251,6 +260,16 @@ void Handset_FrameTx_Update(void)
         {
             s_urgent = 0U;
             FrameTx_Send();
+        }
+        else if (due != 0U)
+        {
+            /* 模块忙：记录一下（给状态页显示），并把这一帧的预算还回去 */
+            s_retry_tick = HAL_GetTick();
+            s_budget_us += period_us;
+            if (s_budget_us > period_us)
+            {
+                s_budget_us = period_us;
+            }
         }
         /* 模块忙：这一拍不组帧，s_urgent 保持为 1，下一拍再来 */
     }
