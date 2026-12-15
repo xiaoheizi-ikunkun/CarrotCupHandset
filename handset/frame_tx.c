@@ -160,6 +160,12 @@ static void FrameTx_Send(void)
     frame.vx       = g_handset_state.vx;
     frame.vy       = g_handset_state.vy;
     frame.vx2      = g_handset_state.vx2;
+    if (Handset_Panel_GetSingleControl() != 0U)
+    {
+        /* 单控点动太灵敏：按 HANDSET_SINGLE_JOG_SCALE_PCT 缩满量程 */
+        frame.vx2 = (int8_t)(((int16_t)frame.vx2 *
+                              (int16_t)HANDSET_SINGLE_JOG_SCALE_PCT) / 100);
+    }
     frame.vy2      = g_handset_state.vy2;
     frame.btn_low  = FrameTx_StretchArms(g_handset_state.btn_low);
 
