@@ -8,6 +8,7 @@
  */
 
 #include "handset_state.h"
+#include "tick.h"
 
 /** 全局状态，上电清零 */
 HandsetState_t g_handset_state;
@@ -17,6 +18,9 @@ static volatile uint8_t s_estop;
 
 /** 单控退出脉冲：1 = 下一次组帧要带 btn_high.bit5 */
 static uint8_t s_exit_pulse;
+
+/** 上次按退出的时刻（ms，给状态页显示退出用） */
+static uint32_t s_exit_tick;
 
 void Handset_State_SetEstop(uint8_t on)
 {
@@ -32,6 +36,7 @@ uint8_t Handset_State_IsEstop(void)
 void Handset_State_RequestExitPulse(void)
 {
     s_exit_pulse = 1U;
+    s_exit_tick  = Handset_GetTickMs();
 }
 
 uint8_t Handset_State_TakeExitPulse(void)
@@ -41,4 +46,9 @@ uint8_t Handset_State_TakeExitPulse(void)
     s_exit_pulse = 0U;
 
     return pulse;
+}
+
+uint32_t Handset_State_GetExitTick(void)
+{
+    return s_exit_tick;
 }

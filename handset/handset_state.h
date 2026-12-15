@@ -88,4 +88,7 @@ uint8_t Handset_State_IsEstop(void);
 void    Handset_State_RequestExitPulse(void);
 uint8_t Handset_State_TakeExitPulse(void);
 
+/** 上次请求退出脉冲的时刻（ms） */
+uint32_t Handset_State_GetExitTick(void);
+
 #endif /* HANDSET_STATE_H */

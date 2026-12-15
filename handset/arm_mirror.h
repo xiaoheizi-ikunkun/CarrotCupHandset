@@ -60,6 +60,13 @@ uint8_t ArmMirror_GetSingle(void);
 /** 是否正在执行动作 */
 uint8_t ArmMirror_IsBusy(void);
 
+/** 当前动作（0 空闲 / 1 夹取预备 / 2 安全位 / 3 收纳 / 4 槽位 / 5 松爪） */
+uint8_t ArmMirror_GetAction(void);
+/** 当前动作走到第几段（1 起；空闲 0） */
+uint8_t ArmMirror_GetStage(void);
+/** 当前动作总段数（空闲 0） */
+uint8_t ArmMirror_GetStageCount(void);
+
 /** 取某关节的估算脉宽 */
 uint16_t ArmMirror_GetPulse(uint8_t joint);
 

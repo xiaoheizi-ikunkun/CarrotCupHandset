@@ -41,6 +41,7 @@ static uint8_t g_cand_phase;
 #include "config.h"
 #include "emergency_stop.h"
 #include "handset_state.h"
+#include "tick.h"
 #include "key.h"
 #include "lora.h"
 #include "oled.h"
@@ -66,16 +67,17 @@ static const uint8_t kTxtLowArm[]  = { 0xCFU, 0xC2U, 0xB1U, 0xDBU, 0x00U };     
 static const uint8_t kTxtUpArm[]   = { 0xC9U, 0xCFU, 0xB1U, 0xDBU, 0x00U };                  /* 上臂 */
 
 #if (HANDSET_VIEW_KEYS == 0)
-static const uint8_t kTxtLink[]    = { 0xC1U, 0xB4U, 0xC2U, 0xB7U, 0x00U };                  /* 链路 */
-#endif
-#if (HANDSET_VIEW_KEYS == 0)
-static const uint8_t kTxtBroken[]  = { 0xB6U, 0xCFU, 0x00U };                                /* 断 */
+static const uint8_t kTxtArmJia[]   = { 0xBCU, 0xD0U, 0xC8U, 0xA1U, 0xD4U, 0xA4U, 0xB1U, 0xB8U, 0x00U };   /* 夹取预备 */
+static const uint8_t kTxtArmShou[]  = { 0xCAU, 0xD5U, 0xC4U, 0xC9U, 0x00U };                               /* 收纳 */
+static const uint8_t kTxtArmSafe[]  = { 0xB0U, 0xB2U, 0xC8U, 0xABU, 0xCEU, 0xBBU, 0x00U };                 /* 安全位 */
+static const uint8_t kTxtArmSlot[]  = { 0xD2U, 0xC6U, 0xB6U, 0xAFU, 0xB5U, 0xBDU, 0xB2U, 0xDBU, 0xCEU, 0xBBU, 0x00U }; /* 移动到槽位 */
+static const uint8_t kTxtArmGrip[]  = { 0xBFU, 0xECU, 0xCBU, 0xD9U, 0xCBU, 0xC9U, 0xD7U, 0xA6U, 0x00U };   /* 快速松爪 */
+static const uint8_t kTxtArmDone[]  = { 0xCDU, 0xEAU, 0xB3U, 0xC9U, 0x00U };                               /* 完成 */
+static const uint8_t kTxtExitSent[] = { 0xCDU, 0xCBU, 0xB3U, 0xF6U, 0xD2U, 0xD1U, 0xB7U, 0xA2U, 0x00U };   /* 退出已发 */
 #endif
 
+
 static const uint8_t kColon[]      = { (uint8_t)':', 0x00U };
-#if (HANDSET_VIEW_KEYS == 0)
-static const uint8_t kAsciiOk[]    = { 'O', 'K', 0x00U };
-#endif
 
 /* ---------------- 查表 ---------------- */
 static const uint8_t *const kModeTxt[5] =
@@ -87,6 +89,13 @@ static const uint8_t *const kSingleTxt[4] =
 {
     kTxtNone, kTxtBase, kTxtLowArm, kTxtUpArm
 };
+
+#if (HANDSET_VIEW_KEYS == 0)
+static const uint8_t *const kArmTxt[6] =
+{
+    kTxtNone, kTxtArmJia, kTxtArmSafe, kTxtArmShou, kTxtArmSlot, kTxtArmGrip
+};
+#endif
 
 /**
  * @brief 画十进制（digits 位，高位补 0）
@@ -357,21 +366,46 @@ void StatusView_Draw(const StatusView_State_t *st)
             Oled_Hex4(28, 52, kmask);
         }
 #else
-        /* ---- 第 4 行 = 链路（居中） ---- */
-        w = (int16_t)(StatusView_Width(kTxtLink) + StatusView_Width(kColon) +
-                      StatusView_Width((st->link_ok != 0U) ? kAsciiOk : kTxtBroken));
-        x = (int16_t)((128 - w) / 2);
-
-        Oled_TextGb(x, 48, kTxtLink, 1U);
-        Oled_TextGb((int16_t)(x + 32), 48, kColon, 1U);
-
-        if (st->link_ok == 2U)
+        /* ---- 第 4 行 = 机械臂操作（原 链路 行） ---- */
         {
-            Oled_Text5x7((int16_t)(x + 40), 51, "--");   /* 预热中 */
-        }
-        else
-        {
-            Oled_TextGb((int16_t)(x + 40), 48, (st->link_ok != 0U) ? kAsciiOk : kTxtBroken, 1U);
+            uint32_t nowt = Handset_GetTickMs();
+            uint32_t ex_age = nowt - Handset_State_GetExitTick();
+
+            if (ex_age < 1500U)
+            {
+                /* 退出：先空行 150 ms，再显示 退出已发（手柄单向发送，无回执） */
+                if (ex_age >= 150U)
+                {
+                    Oled_TextGb(0, 48, kTxtExitSent, 1U);
+                }
+            }
+            else if ((st->arm_busy != 0U) && (st->arm_action > 0U) && (st->arm_action < 6U))
+            {
+                int16_t aw = StatusView_Width(kArmTxt[st->arm_action]);
+                Oled_TextGb(0, 48, kArmTxt[st->arm_action], 1U);
+
+                if (st->arm_total != 0U)
+                {
+                    char    sb[8];
+                    uint8_t k = 0U;
+                    uint8_t v = st->arm_stage;
+                    uint8_t t = st->arm_total;
+
+                    if (v >= 10U) { sb[k++] = (char)('0' + (v / 10U)); }
+                    sb[k++] = (char)('0' + (v % 10U));
+                    sb[k++] = '/';
+                    if (t >= 10U) { sb[k++] = (char)('0' + (t / 10U)); }
+                    sb[k++] = (char)('0' + (t % 10U));
+                    sb[k] = '\0';
+                    Oled_Text5x7((int16_t)(aw + 4), 51, sb);
+                }
+            }
+            else if ((st->arm_done != 0U) && (st->arm_action > 0U) && (st->arm_action < 6U))
+            {
+                int16_t aw = StatusView_Width(kArmTxt[st->arm_action]);
+                Oled_TextGb(0, 48, kArmTxt[st->arm_action], 1U);
+                Oled_TextGb((int16_t)(aw + 4), 48, kTxtArmDone, 1U);
+            }
         }
 #endif
     }
@@ -402,6 +436,30 @@ static void StatusView_DrawCurrent(void)
     st.slot_num  = (uint8_t)HANDSET_SLOT_NUM;
     st.single    = (single < 4U) ? (uint8_t)(single + 1U) : 0U;
     st.estop     = Handset_EmergencyStop_IsLatched();
+    {
+        static uint8_t  s_prev_busy;
+        static uint8_t  s_prev_act;
+        static uint8_t  s_last_act;
+        static uint32_t s_done_tick;
+        uint8_t  busy = ArmMirror_IsBusy();
+        uint8_t  act  = ArmMirror_GetAction();
+        uint32_t nowt = Handset_GetTickMs();
+
+        if (busy != 0U) { s_prev_act = act; }
+        if ((s_prev_busy != 0U) && (busy == 0U))
+        {
+            s_last_act  = s_prev_act;
+            s_done_tick = nowt;
+        }
+        s_prev_busy = busy;
+
+        st.arm_busy   = busy;
+        st.arm_action = (busy != 0U) ? act : s_last_act;
+        st.arm_stage  = ArmMirror_GetStage();
+        st.arm_total  = ArmMirror_GetStageCount();
+        st.arm_done   = ((busy == 0U) && (s_last_act != 0U) &&
+                         ((nowt - s_done_tick) < 2000U)) ? 1U : 0U;
+    }
     /* 0 = 断，1 = OK，2 = 预热中（显示为 "--"，避免上电时误报"断"） */
     st.link_ok   = (Handset_Lora_IsWarmingUp() != 0U) ? 2U : Handset_Lora_IsReady();
     st.frame_cnt = 0U;

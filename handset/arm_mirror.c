@@ -585,6 +585,21 @@ uint8_t ArmMirror_IsBusy(void)
     return (s_action != ACT_FREE) ? 1U : 0U;
 }
 
+uint8_t ArmMirror_GetAction(void)
+{
+    return s_action;
+}
+
+uint8_t ArmMirror_GetStage(void)
+{
+    return (s_action != ACT_FREE) ? (uint8_t)(s_step + 1U) : 0U;
+}
+
+uint8_t ArmMirror_GetStageCount(void)
+{
+    return (s_plan != 0) ? s_plan->n : 0U;
+}
+
 uint16_t ArmMirror_GetPulse(uint8_t joint)
 {
     if (joint >= ARM_MIRROR_JOINT_NUM)

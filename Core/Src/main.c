@@ -154,6 +154,205 @@ int main(void)
   MX_DMA_Init();
   MX_ADC1_Init();
 
+#if (HANDSET_OLED_FIRST_TEST == 36)
+  /* PA0..PA7 全部 ADC 通道扫描：推右杆左右，看哪个通道跟着变。 */
+  {
+    uint32_t last = 0U;
+    uint32_t now;
+    uint32_t guard;
+    uint16_t raw[8];
+    uint8_t  ch;
+    GPIO_InitTypeDef g;
+
+    SystemClock_Config();
+    MX_GPIO_Init();
+    StatusView_Start();
+    Handset_Joy_Init();
+
+    /* 把 PA0..PA7 全配成模拟输入 */
+    g.Pin = GPIO_PIN_0 | GPIO_PIN_1 | GPIO_PIN_2 | GPIO_PIN_3 |
+            GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6 | GPIO_PIN_7;
+    g.Mode = GPIO_MODE_ANALOG;
+    g.Pull = GPIO_NOPULL;
+    HAL_GPIO_Init(GPIOA, &g);
+
+    while (1)
+    {
+      now = Handset_GetTickMs();
+      if ((now - last) < 300U)
+      {
+        continue;
+      }
+      last = now;
+
+      for (ch = 0U; ch < 8U; ch++)
+      {
+        ADC1->SQR1 = 0U;
+        ADC1->SQR3 = (uint32_t)ch;
+        ADC1->SR = 0U;
+        ADC1->CR2 |= (ADC_CR2_SWSTART | ADC_CR2_EXTTRIG);
+        for (guard = 0U; guard < 20000U; guard++) { __NOP(); }
+        raw[ch] = (uint16_t)(ADC1->DR & 0x0FFFU);
+      }
+
+      Oled_Clear();
+      Oled_Text5x7(0, 0,  "ADC SCAN PA0..PA7");
+      Oled_Text5x7(0, 10, "0");
+      Oled_Hex4(12, 10, raw[0]);
+      Oled_Text5x7(44, 10, "1");
+      Oled_Hex4(56, 10, raw[1]);
+      Oled_Text5x7(88, 10, "2");
+      Oled_Hex4(100, 10, raw[2]);
+
+      Oled_Text5x7(0, 20, "3");
+      Oled_Hex4(12, 20, raw[3]);
+      Oled_Text5x7(44, 20, "4");
+      Oled_Hex4(56, 20, raw[4]);
+      Oled_Text5x7(88, 20, "5");
+      Oled_Hex4(100, 20, raw[5]);
+
+      Oled_Text5x7(0, 30, "6");
+      Oled_Hex4(12, 30, raw[6]);
+      Oled_Text5x7(44, 30, "7");
+      Oled_Hex4(56, 30, raw[7]);
+
+      Oled_Text5x7(0, 44, "push R-stick L/R");
+
+      Oled_Flush();
+    }
+  }
+#endif
+
+#if (HANDSET_OLED_FIRST_TEST == 35)
+  /* PA7 全模式读数：输出回读 / 下拉 / 上拉 / 浮空 / ADC。
+   * 推右杆左右，看哪几格跟着变。 */
+  {
+    uint32_t last = 0U;
+    uint32_t now;
+    uint32_t guard;
+    uint16_t a7;
+    uint8_t  o1, o0, pd, pu, fl;
+    GPIO_InitTypeDef g;
+
+    SystemClock_Config();
+    MX_GPIO_Init();
+    StatusView_Start();
+    Handset_Joy_Init();
+
+    while (1)
+    {
+      now = Handset_GetTickMs();
+      if ((now - last) < 300U)
+      {
+        continue;
+      }
+      last = now;
+
+      /* 1) 输出高 / 输出低 + 回读 */
+      g.Pin = GPIO_PIN_7;
+      g.Mode = GPIO_MODE_OUTPUT_PP;
+      g.Pull = GPIO_NOPULL;
+      g.Speed = GPIO_SPEED_FREQ_LOW;
+      HAL_GPIO_Init(GPIOA, &g);
+
+      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_7, GPIO_PIN_SET);
+      for (guard = 0U; guard < 2000U; guard++) { __NOP(); }
+      o1 = (uint8_t)(((GPIOA->IDR & GPIO_PIN_7) != 0U) ? 1U : 0U);
+
+      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_7, GPIO_PIN_RESET);
+      for (guard = 0U; guard < 2000U; guard++) { __NOP(); }
+      o0 = (uint8_t)(((GPIOA->IDR & GPIO_PIN_7) != 0U) ? 1U : 0U);
+
+      /* 2) 下拉 / 上拉 / 浮空 数字读 */
+      g.Mode = GPIO_MODE_INPUT;
+
+      g.Pull = GPIO_PULLDOWN;
+      HAL_GPIO_Init(GPIOA, &g);
+      for (guard = 0U; guard < 2000U; guard++) { __NOP(); }
+      pd = (uint8_t)(((GPIOA->IDR & GPIO_PIN_7) != 0U) ? 1U : 0U);
+
+      g.Pull = GPIO_PULLUP;
+      HAL_GPIO_Init(GPIOA, &g);
+      for (guard = 0U; guard < 2000U; guard++) { __NOP(); }
+      pu = (uint8_t)(((GPIOA->IDR & GPIO_PIN_7) != 0U) ? 1U : 0U);
+
+      g.Pull = GPIO_NOPULL;
+      HAL_GPIO_Init(GPIOA, &g);
+      for (guard = 0U; guard < 2000U; guard++) { __NOP(); }
+      fl = (uint8_t)(((GPIOA->IDR & GPIO_PIN_7) != 0U) ? 1U : 0U);
+
+      /* 3) 模拟 + ADC 通道 7 */
+      g.Mode = GPIO_MODE_ANALOG;
+      g.Pull = GPIO_NOPULL;
+      HAL_GPIO_Init(GPIOA, &g);
+
+      ADC1->SQR1 = 0U;
+      ADC1->SQR3 = 7U;
+      ADC1->SR = 0U;
+      ADC1->CR2 |= (ADC_CR2_SWSTART | ADC_CR2_EXTTRIG);
+      for (guard = 0U; guard < 200000U; guard++) { __NOP(); }
+      a7 = (uint16_t)(ADC1->DR & 0x0FFFU);
+
+      Oled_Clear();
+      Oled_Text5x7(0, 0,  "O1");
+      Oled_DrawAscii(20, 0, (uint8_t)('0' + o1), 1U);
+      Oled_Text5x7(36, 0, "O0");
+      Oled_DrawAscii(56, 0, (uint8_t)('0' + o0), 1U);
+
+      Oled_Text5x7(0, 12, "PD");
+      Oled_DrawAscii(20, 12, (uint8_t)('0' + pd), 1U);
+      Oled_Text5x7(36, 12, "PU");
+      Oled_DrawAscii(56, 12, (uint8_t)('0' + pu), 1U);
+      Oled_Text5x7(72, 12, "FL");
+      Oled_DrawAscii(92, 12, (uint8_t)('0' + fl), 1U);
+
+      Oled_Text5x7(0, 26, "ADC7");
+      Oled_Hex4(40, 26, a7);
+
+      Oled_Text5x7(0, 42, "Push L/R and watch");
+
+      Oled_Flush();
+    }
+  }
+#endif
+
+#if (HANDSET_OLED_FIRST_TEST == 34)
+  /* PA7 输出高/低（每 0.5 s 翻转）：量摇杆第 5 脚是否跟着 0<->3.3V。
+   * 跟着 -> 线/脚都通；不跟 -> 连接问题。 */
+  {
+    uint32_t last = 0U;
+    uint32_t now;
+    uint8_t  level = 0U;
+    GPIO_InitTypeDef g;
+
+    SystemClock_Config();
+    MX_GPIO_Init();
+    StatusView_Start();
+
+    g.Pin = GPIO_PIN_7;
+    g.Mode = GPIO_MODE_OUTPUT_PP;
+    g.Pull = GPIO_NOPULL;
+    g.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOA, &g);
+
+    while (1)
+    {
+      now = Handset_GetTickMs();
+      if ((now - last) >= 500U)
+      {
+        last = now;
+        level = (uint8_t)(level ^ 1U);
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_7, (level != 0U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+
+        Oled_Clear();
+        Oled_Text5x7(0, 0, (level != 0U) ? "PA7 OUT 1" : "PA7 OUT 0");
+        Oled_Text5x7(0, 16, "measure j-stick pin5");
+        Oled_Flush();
+      }
+    }
+  }
+#endif
+
 #if (HANDSET_OLED_FIRST_TEST == 33)
   /* PA7 诊断：ADC 读数 vs 数字输入读数（判"引脚有没有收到电压"）。 */
   {

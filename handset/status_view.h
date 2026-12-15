@@ -24,6 +24,11 @@ typedef struct
     uint8_t  slot_num;    /**< 槽位总数 */
     uint8_t  single;      /**< 0 无 / 1 底座 J1 / 2 下臂 J2 / 3 上臂 J3 */
     uint8_t  estop;       /**< 0 正常 / 1 锁存 */
+    uint8_t  arm_busy;    /**< 1 = 机械臂镜像动作进行中 */
+    uint8_t  arm_action;  /**< 0 空闲 / 1 夹取预备 / 2 安全位 / 3 收纳 / 4 槽位 / 5 松爪 */
+    uint8_t  arm_stage;   /**< 当前段 1..arm_total；空闲 0 */
+    uint8_t  arm_total;   /**< 当前动作总段数 */
+    uint8_t  arm_done;    /**< 1 = 最近一次动作刚完成（短时显示 完成） */
     uint8_t  link_ok;     /**< 1 = LoRa 就绪 */
     uint32_t frame_cnt;   /**< 上电以来发出的总帧数（预留） */
     uint16_t arm_pulse[4];/**< 调试模式显示：4 个关节的估算脉宽（arm_mirror） */
