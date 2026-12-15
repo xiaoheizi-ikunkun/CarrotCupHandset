@@ -230,8 +230,12 @@ void Handset_Joy_Update(void)
     }
 
     /* 左杆：PA0 = 前后(vx)，PA1 = 左右(vy)；协议约定 +vx 前、+vy 左 */
-    g_handset_state.vx = Handset_Joy_Convert(s_filtered_value[0], s_center_value[0]);
-    g_handset_state.vy = Handset_Joy_Convert(s_filtered_value[1], s_center_value[1]);
+    g_handset_state.vx = Handset_Joy_ApplyInvert(
+                              Handset_Joy_Convert(s_filtered_value[0], s_center_value[0]),
+                              (uint8_t)HANDSET_JOY_VX_INVERT);
+    g_handset_state.vy = Handset_Joy_ApplyInvert(
+                              Handset_Joy_Convert(s_filtered_value[1], s_center_value[1]),
+                              (uint8_t)HANDSET_JOY_VY_INVERT);
 
     /* 右杆：PA6 = 上下(vx2)，PA7 = 左右(vy2)
      * 协议约定 +vx2 = 高度上升（默认）/ 脉宽增大（单控），+vy2 = 夹爪闭合 */

@@ -106,6 +106,13 @@ typedef enum
 #define HANDSET_JOY_VX2_INVERT   0U
 #define HANDSET_JOY_VY2_INVERT   0U
 
+/* 左杆方向取反开关：
+ * 2026-12-15 实测（OLED 板）：PA0 往前推（往 3.3 方向）读数变大 -> 应发 vx+，
+ * 但车往后退，故 vx 取反。
+ * 左杆左右（vy）暂不取反，等电控把底盘左右调好再定。 */
+#define HANDSET_JOY_VX_INVERT    1U
+#define HANDSET_JOY_VY_INVERT    0U
+
 /* ===================== V2.1 独立键（矩阵 16 格已满，走独立脚） =====================
  * 矩阵已经占满 4x4，协议 V2.1 新增的两个功能只能挂在空脚上：
  *   选下一个槽位 -> PA15（U2 第 38 脚）-> btn_high bit6
