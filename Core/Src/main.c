@@ -39,6 +39,7 @@
 #include "lora.h"
 #include "watchdog.h"
 #include "config.h"
+#include "handset_state.h"
 #include "oled_test.h"
 #include "oled_demo.h"
 #include "status_view.h"
@@ -152,6 +153,118 @@ int main(void)
   /* 补上 ADC + DMA 初始化（原主的 MX 调用还在后面，测试块在此处循环不返回） */
   MX_DMA_Init();
   MX_ADC1_Init();
+
+#if (HANDSET_OLED_FIRST_TEST == 32)
+  /* 摇杆数值（归一化 + 原始 ADC + 中心）+ 单控/模式/候选闪烁。 */
+  {
+    uint32_t last = 0U;
+    uint32_t last_tick = 0U;
+    uint32_t now;
+    uint8_t  single;
+    uint8_t  imode;
+    uint8_t  csrc;
+    uint8_t  cval;
+    uint8_t  hasc;
+    uint8_t  blink;
+    int32_t  v;
+    char     sb[10];
+    uint8_t  k;
+    uint16_t r0, r1, r2, r3;
+    uint16_t c0, c1, c2, c3;
+
+    SystemClock_Config();
+    MX_GPIO_Init();
+
+    StatusView_Start();
+    Handset_Key_Init();
+    Handset_Panel_Control_Init();
+    Handset_Joy_Init();
+
+    while (1)
+    {
+      now = Handset_GetTickMs();
+      if (now != last_tick)
+      {
+        last_tick = now;
+        Handset_Key_Scan1ms();
+        Handset_Joy_Update();
+        Handset_Panel_Control_Update();
+      }
+
+      blink = (uint8_t)((now / 250U) & 1U);
+
+      if ((now - last) < 100U)
+      {
+        continue;
+      }
+      last = now;
+
+      single = Handset_Panel_GetSingleControl();
+      imode  = g_handset_state.mode;
+      hasc = Handset_Panel_GetCandidate(&csrc, &cval);
+      Handset_Joy_GetRaw(&r0, &r1, &r2, &r3);
+      Handset_Joy_GetCenter(&c0, &c1, &c2, &c3);
+
+      Oled_Clear();
+
+      /* 归一化 */
+      v = (int32_t)g_handset_state.vx; k = 0U;
+      if (v < 0) { sb[k++] = '-'; v = -v; }
+      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
+      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
+      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      Oled_Text5x7(0, 0, "VX");   Oled_Text5x7(20, 0, sb);
+
+      v = (int32_t)g_handset_state.vy; k = 0U;
+      if (v < 0) { sb[k++] = '-'; v = -v; }
+      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
+      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
+      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      Oled_Text5x7(64, 0, "VY");  Oled_Text5x7(84, 0, sb);
+
+      v = (int32_t)g_handset_state.vx2; k = 0U;
+      if (v < 0) { sb[k++] = '-'; v = -v; }
+      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
+      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
+      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      Oled_Text5x7(0, 8, "VX2");  Oled_Text5x7(28, 8, sb);
+
+      v = (int32_t)g_handset_state.vy2; k = 0U;
+      if (v < 0) { sb[k++] = '-'; v = -v; }
+      if (v >= 100) { sb[k++] = (char)('0' + (v / 100)); v %= 100; }
+      if (v >= 10)  { sb[k++] = (char)('0' + (v / 10)); v %= 10; }
+      sb[k++] = (char)('0' + v); sb[k] = '\0';
+      Oled_Text5x7(64, 8, "VY2"); Oled_Text5x7(92, 8, sb);
+
+      /* 原始 ADC / 中心 */
+      Oled_Text5x7(0, 16, "R1");  Oled_Hex4(18, 16, r1);
+      Oled_Text5x7(64, 16, "C1"); Oled_Hex4(82, 16, c1);
+
+      Oled_Text5x7(0, 24, "R3");  Oled_Hex4(18, 24, r3);
+      Oled_Text5x7(64, 24, "C3"); Oled_Hex4(82, 24, c3);
+
+      Oled_Text5x7(0, 32, "R0");  Oled_Hex4(18, 32, r0);
+      Oled_Text5x7(64, 32, "R2"); Oled_Hex4(82, 32, r2);
+
+      /* 单控 / 模式 / 候选（闪） */
+      Oled_Text5x7(0, 40, "S");
+      Oled_DrawAscii(12, 40, (uint8_t)('0' + (single > 9U ? 9U : single)), 1U);
+      Oled_Text5x7(28, 40, "M");
+      Oled_DrawAscii(40, 40, (uint8_t)('0' + (imode > 9U ? 9U : imode)), 1U);
+      if ((hasc != 0U) && (blink != 0U))
+      {
+        Oled_Text5x7(56, 40, "C");
+        Oled_DrawAscii(68, 40, (uint8_t)('0' + (csrc > 9U ? 9U : csrc)), 1U);
+        Oled_Text5x7(84, 40, "=");
+        Oled_DrawAscii(96, 40, (uint8_t)('0' + (cval > 9U ? 9U : cval)), 1U);
+      }
+
+      Oled_Text5x7(0, 52, "MODE2=MAN 3=ARM");
+
+      Oled_Flush();
+    }
+  }
+#endif
 
 #if (HANDSET_OLED_FIRST_TEST == 31)
   /* 分段看：Init 能不能返回、中心值能不能读到。延时全部用空循环，不依赖 HAL_Delay。 */

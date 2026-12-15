@@ -28,5 +28,8 @@ void Handset_Joy_Update(void);
  * @param cy2 右杆 Y 中心（PA7）
  */
 void Handset_Joy_GetCenter(uint16_t *cx, uint16_t *cy, uint16_t *cx2, uint16_t *cy2);
+/** 取四轴原始 ADC 值（诊断用） */
+void Handset_Joy_GetRaw(uint16_t *r0, uint16_t *r1, uint16_t *r2, uint16_t *r3);
+
 
 #endif /* HANDSET_JOY_H */
