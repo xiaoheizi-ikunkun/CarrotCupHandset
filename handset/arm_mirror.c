@@ -60,183 +60,187 @@ static const uint16_t s_pulse_min[ARM_MIRROR_JOINT_NUM] = { 750U,  830U,  700U, 
 static const uint16_t s_pulse_max[ARM_MIRROR_JOINT_NUM] = { 2200U, 2150U, 2150U, 1900U };
 static const int8_t   s_jog_dir[ARM_MIRROR_JOINT_NUM]   = { 1, -1, -1, -1 };
 
-/* ===================== 分段表（抄自主控 app_arm.c） ===================== */
+/* ===================== 分段表（与主控 app_arm.c 50ebdbb 同步） ===================== */
 
-/* 夹取预备（从其它态） */
-static const MirrorSeg_t s_plan_other_to_extend[6] =
+static const MirrorSeg_t s_plan_to_extend[5] =
 {
-    { { 0U,    0U,    0U,    1900U }, 550U },
-    { { 0U,    0U,    1000U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    0U    }, 700U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    2050U, 0U,    0U    }, 700U }
+    { { 0U, 0U, 0U, 1900U }, 550U },
+    { { 0U, 0U, 970U, 0U }, 300U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U },
+    { { 0U, 2050U, 0U, 0U }, 700U }
 };
 
-/* 夹取预备（从收纳态） */
-static const MirrorSeg_t s_plan_stow_to_extend[7] =
+static const MirrorSeg_t s_plan_extended_to_safe[3] =
 {
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    1500U }, 700U },
-    { { 0U,    0U,    1150U, 0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    2050U, 0U,    0U    }, 700U },
-    { { 0U,    0U,    1000U, 0U    }, 550U }
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 1500U, 0U, 0U, 0U }, 350U }
 };
 
-/* 安全位（从伸臂态） */
-static const MirrorSeg_t s_plan_extended_to_safe[4] =
+static const MirrorSeg_t s_plan_extended_to_slot_1[6] =
 {
-    { { 0U,    0U,    1050U, 0U }, 550U },
-    { { 0U,    1400U, 0U,    0U }, 700U },
-    { { 1500U, 0U,    0U,    0U }, 550U },
-    { { 1500U, 0U,    0U,    0U }, 550U }
+    { { 0U, 1450U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U },
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 1670U, 0U }, 450U },
+    { { 0U, 1600U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 安全位（从其它态） */
-static const MirrorSeg_t s_plan_other_to_safe[5] =
+static const MirrorSeg_t s_plan_extended_to_slot_2[6] =
 {
-    { { 0U,    0U,    0U,    1500U }, 550U },
-    { { 0U,    0U,    1050U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    0U    }, 700U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U }
+    { { 0U, 1450U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U },
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 1660U, 0U }, 450U },
+    { { 0U, 1610U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 安全位（从收纳态） */
-static const MirrorSeg_t s_plan_stow_to_safe[5] =
+static const MirrorSeg_t s_plan_other_to_safe[4] =
 {
-    { { 0U,    0U,    1700U, 0U }, 550U },
-    { { 0U,    1400U, 0U,    0U }, 700U },
-    { { 0U,    0U,    1150U, 0U }, 550U },
-    { { 1500U, 0U,    0U,    0U }, 550U },
-    { { 1500U, 0U,    0U,    0U }, 550U }
+    { { 0U, 0U, 0U, 1500U }, 550U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U }
 };
 
-/* 收纳（从其它态） */
-static const MirrorSeg_t s_plan_other_to_stow[8] =
-{
-    { { 0U,    0U,    0U,    1500U }, 550U },
-    { { 0U,    0U,    1050U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    845U,  0U,    1500U }, 550U },
-    { { 0U,    0U,    2100U, 0U    }, 550U }
-};
-
-/* 槽位态 → 安全位 */
 static const MirrorSeg_t s_plan_slot_to_safe[4] =
 {
-    { { 0U,    1400U, 0U, 0U }, 550U },
-    { { 0U,    0U,    1050U, 0U }, 550U },
-    { { 0U,    1400U, 0U, 0U }, 550U },
-    { { 1500U, 0U,    0U, 0U }, 300U }
+    { { 0U, 1400U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 550U },
+    { { 1500U, 0U, 0U, 0U }, 300U }
 };
 
-/* 安全位 → 槽位 1 */
 static const MirrorSeg_t s_plan_safe_to_slot_1[5] =
 {
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1710U, 0U    }, 550U },
-    { { 0U,    1600U, 0U,    0U    }, 550U },
-    { { 1625U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1670U, 0U }, 550U },
+    { { 0U, 1600U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 安全位 → 槽位 2 */
 static const MirrorSeg_t s_plan_safe_to_slot_2[5] =
 {
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1610U, 0U,    0U    }, 550U },
-    { { 1350U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1660U, 0U }, 550U },
+    { { 0U, 1610U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 其它态 → 槽位 1 */
-static const MirrorSeg_t s_plan_other_to_slot_1[10] =
+static const MirrorSeg_t s_plan_other_to_slot_1[8] =
 {
-    { { 0U,    0U,    0U,    1500U }, 550U },
-    { { 0U,    0U,    1050U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    0U    }, 700U },
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1710U, 0U    }, 550U },
-    { { 0U,    1600U, 0U,    0U    }, 550U },
-    { { 1625U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1500U, 0U, 0U, 0U }, 500U },
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1670U, 0U }, 550U },
+    { { 0U, 1600U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 其它态 → 槽位 2 */
-static const MirrorSeg_t s_plan_other_to_slot_2[10] =
+static const MirrorSeg_t s_plan_other_to_slot_2[8] =
 {
-    { { 0U,    0U,    0U,    1500U }, 550U },
-    { { 0U,    0U,    1050U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    0U    }, 700U },
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1610U, 0U,    0U    }, 550U },
-    { { 1350U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1500U, 0U, 0U, 0U }, 500U },
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1660U, 0U }, 550U },
+    { { 0U, 1610U, 0U, 0U }, 550U },
+    { { 0U, 0U, 0U, 1850U }, 550U }
 };
 
-/* 收纳态 → 槽位 1 */
-static const MirrorSeg_t s_plan_stow_to_slot_1[10] =
+static const MirrorSeg_t s_plan_other_to_stow_1[8] =
 {
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    1500U }, 700U },
-    { { 0U,    0U,    1150U, 0U    }, 550U },
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1710U, 0U    }, 550U },
-    { { 0U,    1600U, 0U,    0U    }, 550U },
-    { { 1625U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1500U, 0U, 0U, 0U }, 500U },
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1670U, 0U }, 550U },
+    { { 0U, 1600U, 0U, 0U }, 550U }
 };
 
-/* 收纳态 → 槽位 2 */
-static const MirrorSeg_t s_plan_stow_to_slot_2[10] =
+static const MirrorSeg_t s_plan_other_to_stow_2[8] =
 {
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1400U, 0U,    1500U }, 700U },
-    { { 0U,    0U,    1150U, 0U    }, 550U },
-    { { 0U,    1450U, 0U,    0U    }, 550U },
-    { { 0U,    0U,    1700U, 0U    }, 550U },
-    { { 0U,    1610U, 0U,    0U    }, 550U },
-    { { 1350U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 1500U, 0U,    0U,    0U    }, 550U },
-    { { 0U,    0U,    0U,    1850U }, 550U }
+    { { 1500U, 0U, 0U, 0U }, 500U },
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 0U, 1050U, 0U }, 550U },
+    { { 0U, 1400U, 0U, 0U }, 700U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1660U, 0U }, 550U },
+    { { 0U, 1610U, 0U, 0U }, 550U }
 };
 
-/* 张开夹爪 */
+static const MirrorSeg_t s_plan_safe_to_stow_1[5] =
+{
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1670U, 0U }, 550U },
+    { { 0U, 1600U, 0U, 0U }, 550U }
+};
+
+static const MirrorSeg_t s_plan_safe_to_stow_2[5] =
+{
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 1450U, 0U, 0U }, 550U },
+    { { 0U, 0U, 1660U, 0U }, 550U },
+    { { 0U, 1610U, 0U, 0U }, 550U }
+};
+
+static const MirrorSeg_t s_plan_extended_to_stow_1[6] =
+{
+    { { 0U, 1450U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U },
+    { { 1640U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 0U, 1670U, 0U }, 450U },
+    { { 0U, 1600U, 0U, 0U }, 550U }
+};
+
+static const MirrorSeg_t s_plan_extended_to_stow_2[6] =
+{
+    { { 0U, 1450U, 0U, 0U }, 700U },
+    { { 1500U, 0U, 0U, 0U }, 350U },
+    { { 1350U, 0U, 0U, 0U }, 500U },
+    { { 0U, 0U, 0U, 1850U }, 550U },
+    { { 0U, 0U, 1660U, 0U }, 450U },
+    { { 0U, 1610U, 0U, 0U }, 550U }
+};
+
 static const MirrorSeg_t s_plan_grip_open[1] =
 {
     { { 0U, 0U, 0U, 1900U }, 400U }
 };
 
-/* ===================== 运行状态 ===================== */
-static const MirrorPlan_t plan_other_to_extend  = { s_plan_other_to_extend,  6U };
-static const MirrorPlan_t plan_stow_to_extend   = { s_plan_stow_to_extend,   7U };
-static const MirrorPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 4U };
-static const MirrorPlan_t plan_other_to_safe    = { s_plan_other_to_safe,    5U };
-static const MirrorPlan_t plan_stow_to_safe     = { s_plan_stow_to_safe,     5U };
-static const MirrorPlan_t plan_slot_to_safe     = { s_plan_slot_to_safe,     4U };
-static const MirrorPlan_t plan_other_to_stow    = { s_plan_other_to_stow,    8U };
-static const MirrorPlan_t plan_other_to_slot_1  = { s_plan_other_to_slot_1, 10U };
-static const MirrorPlan_t plan_other_to_slot_2  = { s_plan_other_to_slot_2, 10U };
-static const MirrorPlan_t plan_safe_to_slot_1   = { s_plan_safe_to_slot_1,   5U };
-static const MirrorPlan_t plan_safe_to_slot_2   = { s_plan_safe_to_slot_2,   5U };
-static const MirrorPlan_t plan_stow_to_slot_1   = { s_plan_stow_to_slot_1,  10U };
-static const MirrorPlan_t plan_stow_to_slot_2   = { s_plan_stow_to_slot_2,  10U };
-static const MirrorPlan_t plan_grip_open        = { s_plan_grip_open,        1U };
+/* ===================== 分段计划表 ===================== */
+static const MirrorPlan_t plan_other_to_stow_1 = { s_plan_other_to_stow_1, 8U };
+static const MirrorPlan_t plan_other_to_stow_2 = { s_plan_other_to_stow_2, 8U };
+static const MirrorPlan_t plan_safe_to_stow_1 = { s_plan_safe_to_stow_1, 5U };
+static const MirrorPlan_t plan_safe_to_stow_2 = { s_plan_safe_to_stow_2, 5U };
+static const MirrorPlan_t plan_extended_to_stow_1 = { s_plan_extended_to_stow_1, 6U };
+static const MirrorPlan_t plan_extended_to_stow_2 = { s_plan_extended_to_stow_2, 6U };
+static const MirrorPlan_t plan_to_extend = { s_plan_to_extend, 5U };
+static const MirrorPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 3U };
+static const MirrorPlan_t plan_extended_to_slot_1 = { s_plan_extended_to_slot_1, 6U };
+static const MirrorPlan_t plan_extended_to_slot_2 = { s_plan_extended_to_slot_2, 6U };
+static const MirrorPlan_t plan_other_to_safe = { s_plan_other_to_safe, 4U };
+static const MirrorPlan_t plan_slot_to_safe = { s_plan_slot_to_safe, 4U };
+static const MirrorPlan_t plan_other_to_slot_1 = { s_plan_other_to_slot_1, 8U };
+static const MirrorPlan_t plan_other_to_slot_2 = { s_plan_other_to_slot_2, 8U };
+static const MirrorPlan_t plan_safe_to_slot_1 = { s_plan_safe_to_slot_1, 5U };
+static const MirrorPlan_t plan_safe_to_slot_2 = { s_plan_safe_to_slot_2, 5U };
+static const MirrorPlan_t plan_grip_open = { s_plan_grip_open, 1U };
 
 static uint16_t          s_pulse[ARM_MIRROR_JOINT_NUM];
 static int16_t           s_acc_ud;
@@ -273,13 +277,9 @@ static const MirrorPlan_t *ArmMirror_Resolve(uint8_t act, uint8_t pose)
     switch (act)
     {
         case ACT_PREPARE:
-            return (pose == POSE_STOW) ? &plan_stow_to_extend : &plan_other_to_extend;
+            return &plan_to_extend;
 
         case ACT_SAFE:
-            if (pose == POSE_STOW)
-            {
-                return &plan_stow_to_safe;
-            }
             if (pose == POSE_SLOT)
             {
                 return &plan_slot_to_safe;
@@ -295,22 +295,35 @@ static const MirrorPlan_t *ArmMirror_Resolve(uint8_t act, uint8_t pose)
             {
                 return (s_slot >= 1U) ? &plan_safe_to_slot_2 : &plan_safe_to_slot_1;
             }
-            if (pose == POSE_STOW)
-            {
-                return (s_slot >= 1U) ? &plan_stow_to_slot_2 : &plan_stow_to_slot_1;
-            }
             if (pose == POSE_OTHER)
             {
                 return (s_slot >= 1U) ? &plan_other_to_slot_2 : &plan_other_to_slot_1;
             }
+            if (pose == POSE_EXTENDED)
+            {
+                return (s_slot >= 1U) ? &plan_extended_to_slot_2 : &plan_extended_to_slot_1;
+            }
             return 0;
 
         case ACT_STOW:
-            return (pose == POSE_STOW) ? 0 : &plan_other_to_stow;
+            if (pose == POSE_SLOT)
+            {
+                return 0;
+            }
+            if (pose == POSE_SAFE)
+            {
+                return (s_slot >= 1U) ? &plan_safe_to_stow_2 : &plan_safe_to_stow_1;
+            }
+            if (pose == POSE_EXTENDED)
+            {
+                return (s_slot >= 1U) ? &plan_extended_to_stow_2 : &plan_extended_to_stow_1;
+            }
+            return (s_slot >= 1U) ? &plan_other_to_stow_2 : &plan_other_to_stow_1;
 
         case ACT_GRIP_OPEN:
             return &plan_grip_open;
 
+        case ACT_FREE:
         default:
             return 0;
     }
@@ -348,25 +361,21 @@ static void ArmMirror_StartAction(uint8_t act)
 /** 动作走完：按"刚走完的动作"推断姿态 */
 static void ArmMirror_RenewPose(void)
 {
-    if (s_action == ACT_STOW)
+    if (s_action == ACT_GRIP_OPEN)
     {
-        s_pose = POSE_STOW;
+        /* 只动夹具，姿态不变 */
+    }
+    else if ((s_action == ACT_SLOT) || (s_action == ACT_STOW))
+    {
+        s_pose = POSE_SLOT;
     }
     else if (s_action == ACT_SAFE)
     {
         s_pose = POSE_SAFE;
     }
-    else if (s_action == ACT_SLOT)
-    {
-        s_pose = POSE_SLOT;
-    }
     else if (s_action == ACT_PREPARE)
     {
         s_pose = POSE_EXTENDED;
-    }
-    else if (s_action == ACT_GRIP_OPEN)
-    {
-        /* 只动夹具，姿态不变 */
     }
     else
     {
