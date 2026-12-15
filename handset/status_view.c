@@ -79,6 +79,12 @@ static const uint8_t kTxtExitSent[] = { 0xCDU, 0xCBU, 0xB3U, 0xF6U, 0xD2U, 0xD1U
 
 static const uint8_t kColon[]      = { (uint8_t)':', 0x00U };
 
+#if (HANDSET_VIEW_KEYS == 0)
+static const uint8_t kTxtLink[]    = { 0xC1U, 0xB4U, 0xC2U, 0xB7U, 0x00U };                  /* 链路 */
+static const uint8_t kTxtBroken[]  = { 0xB6U, 0xCFU, 0x00U };                                /* 断 */
+static const uint8_t kAsciiOk[]    = { 'O', 'K', 0x00U };
+#endif
+
 /* ---------------- 查表 ---------------- */
 static const uint8_t *const kModeTxt[5] =
 {
@@ -369,7 +375,8 @@ void StatusView_Draw(const StatusView_State_t *st)
         /* ---- 第 4 行 = 机械臂操作（原 链路 行） ---- */
         {
             uint32_t nowt = Handset_GetTickMs();
-            uint32_t ex_age = nowt - Handset_State_GetExitTick();
+            uint32_t exit_tick = Handset_State_GetExitTick();
+            uint32_t ex_age = (exit_tick != 0U) ? (nowt - exit_tick) : 0xFFFFFFFFUL;
 
             if (ex_age < 1500U)
             {
@@ -405,6 +412,26 @@ void StatusView_Draw(const StatusView_State_t *st)
                 int16_t aw = StatusView_Width(kArmTxt[st->arm_action]);
                 Oled_TextGb(0, 48, kArmTxt[st->arm_action], 1U);
                 Oled_TextGb((int16_t)(aw + 4), 48, kTxtArmDone, 1U);
+            }
+            else
+            {
+                /* 默认：链路（居中） */
+                w = (int16_t)(StatusView_Width(kTxtLink) + StatusView_Width(kColon) +
+                              StatusView_Width((st->link_ok != 0U) ? kAsciiOk : kTxtBroken));
+                x = (int16_t)((128 - w) / 2);
+
+                Oled_TextGb(x, 48, kTxtLink, 1U);
+                Oled_TextGb((int16_t)(x + 32), 48, kColon, 1U);
+
+                if (st->link_ok == 2U)
+                {
+                    Oled_Text5x7((int16_t)(x + 40), 51, "--");   /* 预热中 */
+                }
+                else
+                {
+                    Oled_TextGb((int16_t)(x + 40), 48,
+                                (st->link_ok != 0U) ? kAsciiOk : kTxtBroken, 1U);
+                }
             }
         }
 #endif
