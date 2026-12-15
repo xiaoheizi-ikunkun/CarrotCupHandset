@@ -45,6 +45,9 @@ void ArmMirror_SetMode(uint8_t mode);
  */
 void ArmMirror_HandleButtons(uint8_t btn_low, uint8_t btn_high);
 
+/** 同步当前槽位（0 起，与 g_handset_state.slot 一致） */
+void ArmMirror_SetSlot(uint8_t slot);
+
 /**
  * @brief 10 ms 推进一次（必须严格 10 ms 调用一次，与主控节拍一致）
  * @param up_down    右杆上下 vx2（-100~100，就是发出去的那个值）

@@ -452,6 +452,11 @@ void ArmMirror_SetMode(uint8_t mode)
     s_mode = mode;
 }
 
+void ArmMirror_SetSlot(uint8_t slot)
+{
+    s_slot = (uint8_t)(slot % 2U);
+}
+
 void ArmMirror_HandleButtons(uint8_t btn_low, uint8_t btn_high)
 {
     uint8_t plow  = (uint8_t)(btn_low  & (uint8_t)(~s_prev_low));
@@ -495,11 +500,6 @@ void ArmMirror_HandleButtons(uint8_t btn_low, uint8_t btn_high)
         if ((phigh & 0x20U) != 0U)      /* 退出单控 */
         {
             s_single = (uint8_t)ARM_MIRROR_SINGLE_NONE;
-        }
-
-        if ((phigh & 0x40U) != 0U)      /* 选下一个槽位 */
-        {
-            s_slot = (uint8_t)((s_slot + 1U) % 2U);
         }
 
         if ((phigh & 0x80U) != 0U)      /* 快速松爪 */

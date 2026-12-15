@@ -538,6 +538,7 @@ void StatusView_Update1ms(void)
         hi = Handset_Panel_GetHighMask();
 
         ArmMirror_SetMode(g_handset_state.mode);
+        ArmMirror_SetSlot(g_handset_state.slot);
         ArmMirror_HandleButtons(g_handset_state.btn_low, hi);
         ArmMirror_Update10ms(g_handset_state.vx2, g_handset_state.vy2,
                              (uint8_t)(((hi & 0x01U) != 0U) ? 1U : 0U));
