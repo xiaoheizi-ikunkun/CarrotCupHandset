@@ -38,6 +38,7 @@
 #include "emergency_stop.h"
 #include "lora.h"
 #include "watchdog.h"
+#include "config.h"
 
 /* USER CODE END Includes */
 
