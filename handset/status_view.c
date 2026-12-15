@@ -509,18 +509,51 @@ static void StatusView_DrawCurrent(void)
     StatusView_Draw(&st);
 }
 
+/**
+ * @brief 开机动画：反相（亮底暗字）的“悍妇”满屏，从上往下揭开
+ * @note  16x16 字模 ×4 倍 = 64x64，两字正好 128x64 占满屏
+ */
+static void StatusView_BootAnim(void)
+{
+    static const uint8_t kHanFu[] = { 0xBAU, 0xB7U, 0xB8U, 0xBEU, 0x00U };   /* 悍妇 */
+    uint8_t  *fb = Oled_Buffer();
+    uint8_t   step;
+    uint8_t   page;
+    uint16_t  i;
+
+    Oled_SetInvert(1U);          /* 反相：显存 0 = 亮、1 = 暗 */
+
+    for (step = 0U; step <= 8U; step++)
+    {
+        Oled_Clear();
+        Oled_TextGb(0, 0, kHanFu, 4U);         /* 字 = 1，反相后是暗字 */
+
+        /* 还没揭开的页（step 及以下）填 1 → 反相后是暗 */
+        for (page = step; page < 8U; page++)
+        {
+            for (i = 0U; i < 128U; i++)
+            {
+                fb[(uint16_t)page * 128U + i] = 0xFFU;
+            }
+        }
+
+        Oled_Flush();
+        HAL_Delay(40U);
+    }
+
+    HAL_Delay(500U);             /* 停住给人看 */
+
+    Oled_SetInvert(0U);          /* 恢复正相 */
+    Oled_Clear();
+    Oled_Flush();
+}
+
 void StatusView_Start(void)
 {
     Oled_Pins_Init();
     Oled_Init();
 
-    /* 上电立刻全亮 300 ms：给一个"屏活了"的明确反馈，
-     * 否则要等主循环里 250 ms 后第一次 StatusView_Draw 才知道屏好没好。 */
-    Oled_Fill(0xFFU);
-    Oled_Flush();
-    HAL_Delay(300U);
-    Oled_Clear();
-    Oled_Flush();
+    StatusView_BootAnim();
 
     ArmMirror_Reset();
 
