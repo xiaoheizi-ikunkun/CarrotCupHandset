@@ -513,7 +513,7 @@ static void StatusView_DrawCurrent(void)
  * @brief 开机动画：反相（亮底暗字）的“悍妇”满屏，从上往下揭开
  * @note  16x16 字模 ×4 倍 = 64x64，两字正好 128x64 占满屏
  */
-static void StatusView_BootAnim(void)
+void StatusView_BootAnimation(void)
 {
     static const uint8_t kHanFu[] = { 0xBAU, 0xB7U, 0xB8U, 0xBEU, 0x00U };   /* 悍妇 */
     uint8_t  *fb = Oled_Buffer();
@@ -553,7 +553,6 @@ void StatusView_Start(void)
     Oled_Pins_Init();
     Oled_Init();
 
-    StatusView_BootAnim();
 
     ArmMirror_Reset();
 

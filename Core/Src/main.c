@@ -2131,6 +2131,7 @@ int main(void)
    * 实测：不再初始化一次的话，后面画什么都出不来（屏一直黑）。
    * 这里把 OLED + 字库重新初始化并画首帧。 */
   StatusView_Start();
+  StatusView_BootAnimation();
   StatusView_DrawNow();
 #endif
 

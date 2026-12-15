@@ -43,6 +43,9 @@ void StatusView_Draw(const StatusView_State_t *st);
  */
 void StatusView_Start(void);
 
+/** 开机动画：反相满屏 悍妇，从上往下揭开（在最后一次 StatusView_Start 之后调一次） */
+void StatusView_BootAnimation(void);
+
 /**
  * @brief 正式版 1 ms 回调：内部 10 分频喂镜像，每 250 ms 刷一次屏
  * @note  由 main 的主循环调用
