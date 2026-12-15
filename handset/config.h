@@ -239,3 +239,9 @@ typedef enum
 #ifndef HANDSET_USE_LOG
 #define HANDSET_USE_LOG              0U
 #endif
+
+/* 单控（J1/J2/J3）时右杆上下 vx2 的灵敏度缩放（百分比）：
+ *   100 = 原样；50 = 速度减半；0 = 不动。 */
+#ifndef HANDSET_SINGLE_JOG_SCALE_PCT
+#define HANDSET_SINGLE_JOG_SCALE_PCT    50U
+#endif
