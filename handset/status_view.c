@@ -541,7 +541,7 @@ void StatusView_BootAnimation(void)
         HAL_Delay(40U);
     }
 
-    HAL_Delay(500U);             /* 停住给人看 */
+    HAL_Delay(1500U);            /* 停住给人看：全亮后多停 1.5 s */
 
     Oled_SetInvert(0U);          /* 恢复正相 */
     Oled_Clear();
