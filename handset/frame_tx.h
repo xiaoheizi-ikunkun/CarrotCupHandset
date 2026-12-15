@@ -30,4 +30,9 @@ void Handset_FrameTx_Update(void);
  */
 void Handset_FrameTx_RequestNow(void);
 
+/**
+ * @brief 上一次"模块忙、推迟一帧"的时刻（ms）；从未发生为 0
+ */
+uint32_t Handset_FrameTx_GetRetryTick(void);
+
 #endif /* HANDSET_FRAME_TX_H */

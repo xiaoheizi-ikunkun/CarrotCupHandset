@@ -42,6 +42,7 @@ static uint8_t g_cand_phase;
 #include "emergency_stop.h"
 #include "handset_state.h"
 #include "tick.h"
+#include "frame_tx.h"
 #include "key.h"
 #include "lora.h"
 #include "oled.h"
@@ -74,6 +75,7 @@ static const uint8_t kTxtArmSlot[]  = { 0xD2U, 0xC6U, 0xB6U, 0xAFU, 0xB5U, 0xBDU
 static const uint8_t kTxtArmGrip[]  = { 0xBFU, 0xECU, 0xCBU, 0xD9U, 0xCBU, 0xC9U, 0xD7U, 0xA6U, 0x00U };   /* 快速松爪 */
 static const uint8_t kTxtArmDone[]  = { 0xCDU, 0xEAU, 0xB3U, 0xC9U, 0x00U };                               /* 完成 */
 static const uint8_t kTxtExitSent[] = { 0xCDU, 0xCBU, 0xB3U, 0xF6U, 0xD2U, 0xD1U, 0xB7U, 0xA2U, 0x00U };   /* 退出已发 */
+static const uint8_t kTxtSendRetry[] = { 0xB7U, 0xA2U, 0xCBU, 0xCDU, 0xD6U, 0xD8U, 0xCAU, 0xD4U, 0x00U }; /* 发送重试 */
 #endif
 
 
@@ -412,6 +414,13 @@ void StatusView_Draw(const StatusView_State_t *st)
                 int16_t aw = StatusView_Width(kArmTxt[st->arm_action]);
                 Oled_TextGb(0, 48, kArmTxt[st->arm_action], 1U);
                 Oled_TextGb((int16_t)(aw + 4), 48, kTxtArmDone, 1U);
+            }
+            else if ((Handset_FrameTx_GetRetryTick() != 0U) &&
+                     ((nowt - Handset_FrameTx_GetRetryTick()) < 1000U))
+            {
+                /* 模块忙、这一帧被推迟：显示 1 秒，然后回链路 */
+                int16_t tw = StatusView_Width(kTxtSendRetry);
+                Oled_TextGb((int16_t)((128 - tw) / 2), 48, kTxtSendRetry, 1U);
             }
             else
             {
