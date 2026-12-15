@@ -415,7 +415,8 @@ void StatusView_Draw(const StatusView_State_t *st)
                 Oled_TextGb(0, 48, kArmTxt[st->arm_action], 1U);
                 Oled_TextGb((int16_t)(aw + 4), 48, kTxtArmDone, 1U);
             }
-            else if ((Handset_FrameTx_GetRetryTick() != 0U) &&
+            else if ((st->link_ok != 0U) &&
+                     (Handset_FrameTx_GetRetryTick() != 0U) &&
                      ((nowt - Handset_FrameTx_GetRetryTick()) < 1000U))
             {
                 /* 模块忙、这一帧被推迟：显示 1 秒，然后回链路 */
