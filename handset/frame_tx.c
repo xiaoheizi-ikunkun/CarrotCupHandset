@@ -252,6 +252,15 @@ void Handset_FrameTx_Update(void)
             s_urgent = 0U;
             FrameTx_Send();
         }
+        else if (due != 0U)
+        {
+            /* 模块忙：把这帧的预算还回去，下一拍再试（原来直接丢掉这一帧）*/
+            s_budget_us += period_us;
+            if (s_budget_us > period_us)
+            {
+                s_budget_us = period_us;
+            }
+        }
         /* 模块忙：这一拍不组帧，s_urgent 保持为 1，下一拍再来 */
     }
 }
