@@ -74,7 +74,7 @@ static const uint8_t kTxtArmSafe[]  = { 0xB0U, 0xB2U, 0xC8U, 0xABU, 0xCEU, 0xBBU
 static const uint8_t kTxtArmSlot[]  = { 0xD2U, 0xC6U, 0xB6U, 0xAFU, 0xB5U, 0xBDU, 0xB2U, 0xDBU, 0xCEU, 0xBBU, 0x00U }; /* 移动到槽位 */
 static const uint8_t kTxtArmGrip[]  = { 0xBFU, 0xECU, 0xCBU, 0xD9U, 0xCBU, 0xC9U, 0xD7U, 0xA6U, 0x00U };   /* 快速松爪 */
 static const uint8_t kTxtArmDone[]  = { 0xCDU, 0xEAU, 0xB3U, 0xC9U, 0x00U };                               /* 完成 */
-static const uint8_t kTxtExitSent[] = { 0xCDU, 0xCBU, 0xB3U, 0xF6U, 0xD2U, 0xD1U, 0xB7U, 0xA2U, 0x00U };   /* 退出已发 */
+static const uint8_t kTxtExitSent[] = { 0xCDU, 0xCBU, 0xB3U, 0xF6U, 0xB5U, 0xA5U, 0xBFU, 0xD8U, 0x00U };   /* 退出单控 */
 static const uint8_t kTxtSendRetry[] = { 0xB7U, 0xA2U, 0xCBU, 0xCDU, 0xD6U, 0xD8U, 0xCAU, 0xD4U, 0x00U }; /* 发送重试 */
 #endif
 
@@ -382,7 +382,7 @@ void StatusView_Draw(const StatusView_State_t *st)
 
             if (ex_age < 1500U)
             {
-                /* 退出：先空行 150 ms，再显示 退出已发（手柄单向发送，无回执） */
+                /* 退出单控：先空行 150 ms，再显示 退出单控（手柄单向发送，无回执） */
                 if (ex_age >= 150U)
                 {
                     Oled_TextGb(0, 48, kTxtExitSent, 1U);
