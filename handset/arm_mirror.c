@@ -485,19 +485,22 @@ void ArmMirror_HandleButtons(uint8_t btn_low, uint8_t btn_high)
             ArmMirror_StartAction(ACT_SLOT);
         }
 
-        if ((phigh & 0x04U) != 0U)      /* 单控 1：底座 */
+        /* 单控：面板 M 是电平锁存，退出后三个单控位全 0。
+         * 原来按"退出单控 bit5"的边沿清，但 GetHighMask() 不含这个
+         * 一次性脉冲，所以退出后镜像一直清不掉。改为按电平同步。 */
+        if ((btn_high & 0x04U) != 0U)      /* 单控 1：底座 */
         {
             s_single = ARM_MIRROR_BASE;
         }
-        if ((phigh & 0x08U) != 0U)      /* 单控 2：下臂 */
+        else if ((btn_high & 0x08U) != 0U) /* 单控 2：下臂 */
         {
             s_single = ARM_MIRROR_ARM1;
         }
-        if ((phigh & 0x10U) != 0U)      /* 单控 3：上臂 */
+        else if ((btn_high & 0x10U) != 0U) /* 单控 3：上臂 */
         {
             s_single = ARM_MIRROR_ARM2;
         }
-        if ((phigh & 0x20U) != 0U)      /* 退出单控 */
+        else
         {
             s_single = (uint8_t)ARM_MIRROR_SINGLE_NONE;
         }

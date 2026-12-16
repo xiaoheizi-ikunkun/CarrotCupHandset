@@ -465,13 +465,13 @@ static void StatusView_DrawCurrent(void)
 {
     StatusView_State_t st;
     uint8_t            i;
-    uint8_t            single = ArmMirror_GetSingle();
+    uint8_t            single = Handset_Panel_GetSingleControl();
 
     st.mode      = g_handset_state.mode;
     st.terrain   = g_handset_state.terrain;
     st.slot      = g_handset_state.slot;
     st.slot_num  = (uint8_t)HANDSET_SLOT_NUM;
-    st.single    = (single < 4U) ? (uint8_t)(single + 1U) : 0U;
+    st.single    = (single <= 3U) ? single : 0U;   /* 面板 M：0 无 / 1 底座 / 2 下臂 / 3 上臂 */
     st.estop     = Handset_EmergencyStop_IsLatched();
     {
         static uint8_t  s_prev_busy;
