@@ -136,7 +136,7 @@ typedef enum
  * 但车往后退，故 vx 取反。
  * 左杆左右（vy）暂不取反，等电控把底盘左右调好再定。 */
 #define HANDSET_JOY_VX_INVERT    0U
-#define HANDSET_JOY_VY_INVERT    0U
+#define HANDSET_JOY_VY_INVERT    1U   /* 2026-12-16: b-branch-v2(50ebdbb) 去掉底盘 vy 取反，手柄再取反一次 */
 
 /* ===================== V2.1 独立键（矩阵 16 格已满，走独立脚） =====================
  * 矩阵已经占满 4x4，协议 V2.1 新增的两个功能只能挂在空脚上：
